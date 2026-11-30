@@ -162,7 +162,8 @@ body{overscroll-behavior:none}canvas#c{touch-action:none}
  <div id="tleft"><div id="joy"><div id="knob"></div></div>
   <button class="tb" id="t-bag" style="left:0;bottom:178px">MENU</button>
   <button class="tb" id="t-chat" style="left:72px;bottom:178px">CHAT</button>
-  <button class="tb" id="t-pvp" style="left:144px;bottom:178px">PvP</button></div>
+  <button class="tb" id="t-pvp" style="left:144px;bottom:178px">PvP</button>
+  <button class="tb" id="t-ride" style="left:150px;bottom:40px">RIDE</button></div>
  <div id="tright">
   <button class="tb big" id="t-fire" style="right:0;bottom:18px">FIRE</button>
   <button class="tb" id="t-jump" style="right:102px;bottom:4px">JUMP</button>
@@ -184,7 +185,7 @@ body{overscroll-behavior:none}canvas#c{touch-action:none}
   <div class="row" style="margin-top:4px"><input id="nm" type="text" maxlength="16" placeholder="Sketchy" autocomplete="off"><button class="btn" id="go">Enter the Notebook</button></div>
   <div class="row" id="appbox" style="margin-top:10px;align-items:center"><button class="btn sm alt" id="instapp" style="display:none">Install in Claude app</button><span class="fine" id="gver"></span></div>
   <details><summary>Controls</summary><div class="keys">
-    <span><kbd>W A S D</kbd> move · tap <kbd>Shift</kbd> dodge</span><span><kbd>F</kbd> weapon special</span><span><kbd>P</kbd> pets · <kbd>Y</kbd> style · <kbd>G</kbd> goals</span><span><kbd>Mouse</kbd> aim · <kbd>Click</kbd> shoot</span><span>hold <kbd>Shift</kbd> sprint · <kbd>Space</kbd> jump</span><span><kbd>R</kbd> reload · <kbd>1–4</kbd> / wheel weapons</span><span><kbd>Q</kbd> drink potion</span><span><kbd>E</kbd> open chest / talk</span><span><kbd>I</kbd> inventory · <kbd>B</kbd> bag</span><span><kbd>C</kbd> stats · <kbd>K</kbd> artifacts</span><span><kbd>J</kbd> quests · <kbd>V</kbd> shop</span><span><kbd>P</kbd> pets · <kbd>Enter</kbd> chat</span><span><kbd>N</kbd> clan · <kbd>U</kbd> PvP on/off</span><span>clan chat: <kbd>Enter</kbd> <b>/c</b> message</span><span><kbd>O</kbd> settings · <kbd>M</kbd> big map</span><span><kbd>Esc</kbd> pause / close</span>
+    <span><kbd>W A S D</kbd> move · tap <kbd>Shift</kbd> dodge</span><span><kbd>F</kbd> weapon special</span><span><kbd>P</kbd> pets · <kbd>Y</kbd> style · <kbd>G</kbd> goals</span><span><kbd>Mouse</kbd> aim · <kbd>Click</kbd> shoot</span><span>hold <kbd>Shift</kbd> sprint · <kbd>Space</kbd> jump</span><span><kbd>R</kbd> reload · <kbd>1–4</kbd> / wheel weapons</span><span><kbd>Q</kbd> drink potion</span><span><kbd>E</kbd> open chest / talk</span><span><kbd>I</kbd> inventory · <kbd>B</kbd> bag</span><span><kbd>C</kbd> stats · <kbd>K</kbd> artifacts</span><span><kbd>J</kbd> quests · <kbd>V</kbd> shop</span><span><kbd>P</kbd> pets · <kbd>Enter</kbd> chat</span><span><kbd>N</kbd> clan · <kbd>U</kbd> PvP on/off · <kbd>X</kbd> ride</span><span>clan chat: <kbd>Enter</kbd> <b>/c</b> message</span><span><kbd>O</kbd> settings · <kbd>M</kbd> big map</span><span><kbd>Esc</kbd> pause / close</span>
   </div></details>
   <p class="fine">Play together: anyone you share this page with who opens it at the same time shows up in your world, and you can chat with <kbd>Enter</kbd>. Everyone fights the same cubes and bosses together. Found a clan with friends, or switch on PvP to duel other players. Voice acting recorded with VoiceStudio. Every hero saves automatically and keeps its progress through updates. Ink Coins are earned in-game only.</p>
 </div></div>
@@ -198,6 +199,7 @@ body{overscroll-behavior:none}canvas#c{touch-action:none}
 <script src="js/enemies.js"></script>
 <script src="js/combat.js"></script>
 <script src="js/ground.js"></script>
+<script src="js/rides.js"></script>
 <script src="js/online.js"></script>
 <script src="js/net.js"></script>
 <script src="js/social.js"></script>
