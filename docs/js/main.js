@@ -8,7 +8,7 @@ function updatePlayer(dt){
  const l=Math.hypot(ix,iz);if(l>1){ix/=l;iz/=l;}
  const sy=Math.sin(player.yaw),cy=Math.cos(player.yaw),fx=-sy,fz=-cy,rx=cy,rz=-sy;
  const sprint=can&&keys.shift&&iz>0&&!mouseDown&&performance.now()-shiftT>210;
- const sp=D.speed*rideSpeedMul(pos)*(sprint&&!riding?1.5:1)*(reloadT>0?.85:1)*(riverD(pos.x,pos.z)<5&&pos.y<gy(pos.x,pos.z)+.3?.65:1);
+ const sp=D.speed*slowMul()*rideSpeedMul(pos)*(sprint&&!riding?1.5:1)*(reloadT>0?.85:1)*(riverD(pos.x,pos.z)<5&&pos.y<gy(pos.x,pos.z)+.3?.65:1);
  const acc=Math.min(1,dt*(player.onGround?14:4));
  if(dodgeT>0){dodgeT-=dt;player.vel.x=dodgeDir.x*21;player.vel.z=dodgeDir.z*21;}
  else{player.vel.x+=((fx*iz+rx*ix)*sp-player.vel.x)*acc;player.vel.z+=((fz*iz+rz*ix)*sp-player.vel.z)*acc;}
@@ -32,18 +32,25 @@ function update(dt){
  if(crossT>0){crossT-=dt;$('#cross').classList.toggle('hit',crossT>0);}
  if(dead){deadT-=dt;if(deadT<=0)respawn();}
  updatePlayer(dt);
- if(started&&!dead){P.hp=Math.min(D.maxhp,P.hp+D.regen*(inCamp()?6:lastHurt>4?1:.4)*dt);}
+ if(started&&!dead&&!hexed()){P.hp=Math.min(D.maxhp,P.hp+D.regen*(inCamp()?6:lastHurt>4?1:.4)*dt);}
+ updStatus(dt);updPotions(dt);
  fireCd-=dt;updCombatTimers(dt);
  if(reloadT>0){reloadT-=dt;if(reloadT<=0){reloadT=0;const w=P.weapons[P.cur];if(w)w.ammo=WEAPONS[w.key].mag;hbDirty=true;}}
  if(started&&!panelOpen&&!dead&&mouseDown&&!pauseVis&&riding)toggleRide(false); // firing hops off the ride
  if(started&&!panelOpen&&!dead&&mouseDown&&!pauseVis){const w=P.weapons[P.cur];if(w){const W=WEAPONS[w.key];if((W.auto||isTouch||!trigHeld)&&fireCd<=0&&reloadT<=0){if(w.ammo>0){fire();trigHeld=true;}else startReload();}}}
  if(muzT>0){muzT-=dt;if(muzT<=0)muzM.visible=false;}
- for(let i=0;i<enemies.length;i++){const e=enemies[i];if(e.alive){if(e.mirror)updMirror(e,dt);else updEnemy(e,dt);}}
+ // far-away cubes (nobody within 150 m) think 3 times a second instead of every frame
+ const watchers=[player.pos];for(const o of others.values())if(o.inGame)watchers.push(o.st.g.position);
+ for(let i=0;i<enemies.length;i++){const e=enemies[i];if(!e.alive)continue;if(e.mirror){updMirror(e,dt);continue;}
+  if(!e.t.boss&&!e.target){const q=e.g.position;let far=true;for(const w of watchers)if(Math.abs(w.x-q.x)<150&&Math.abs(w.z-q.z)<150){far=false;break;}
+   if(far){e.lodT=(e.lodT||0)+dt;if(e.lodT<.33)continue;const d2=e.lodT;e.lodT=0;updEnemy(e,d2);continue;}}
+  updEnemy(e,dt);}
  enemies=enemies.filter(e=>e.alive);
  if(isHost){
   spawnT-=dt;if(spawnT<=0){spawnT=.7;for(let z=1;z<ZONES.length;z++){let n=0;for(const e of enemies)if(e.zone===z)n++;if(n<ZONES[z].cap)trySpawn(z,false);}}
   if(!bossE){bossT-=dt;if(bossT<=0){spawnBoss();if(started)bossLine('mg_risen','margin',1);}}
   if(!boss2E){boss2T-=dt;if(boss2T<=0){spawnBoss2();if(started)bossLine('mg_trisen','margin',1);}}
+  nbTick(dt);
   goldT-=dt;if(goldT<=0){goldT=rand(200,320);if(!enemies.some(e=>e.type==='golden')){const z=Math.random()<.6?1:2,Z=ZONES[z],a=rand(0,TAU),r=rand(Z.r[0]+8,Z.r[1]-8);spawnEnemy('golden',Math.cos(a)*r,Math.sin(a)*r,z===1?3:8,-1);if(started){bossLine('mg_gold','margin',1);toast(`Golden Cube spotted in ${Z.n}! (gold dot on map)`,'legendary');}}}
  }
  roleT-=dt;if(roleT<=0){roleT=.5;decideRole();}
@@ -56,7 +63,7 @@ function update(dt){
  for(const n of npcs)if(n.mk)n.mk.position.y=3.4+Math.sin(tm*3)*.12;
  for(const n of nums)if(n.life>0){n.life-=dt;n.pos.y+=dt*1.6;const v=n.pos.clone().project(camera);if(v.z>1||n.life<=0){n.el.style.display='none';continue;}n.el.style.display='block';n.el.style.left=((v.x+1)/2*innerWidth)+'px';n.el.style.top=((1-v.y)/2*innerHeight)+'px';n.el.style.opacity=Math.min(1,n.life*2.5);}
  sun.position.set(player.pos.x+40,player.pos.y+70,player.pos.z+25);sun.target.position.copy(player.pos);
- musWant=!started?'camp':boss2E&&boss2E.awake!==false&&Math.hypot(player.pos.x-ARENA2.x,player.pos.z-ARENA2.z)<55&&(boss2E.awake||boss2E.mirror)?'boss2':bossE&&Math.hypot(player.pos.x-ARENA.x,player.pos.z-ARENA.z)<55&&(bossE.awake||bossE.mirror)?'boss1':['camp','meadow','flats','citadel','expanse'][zoneAt(player.pos.x,player.pos.z)];musicTick();
+ musWant=!started?'camp':boss2E&&boss2E.awake!==false&&Math.hypot(player.pos.x-ARENA2.x,player.pos.z-ARENA2.z)<55&&(boss2E.awake||boss2E.mirror)?'boss2':bossE&&Math.hypot(player.pos.x-ARENA.x,player.pos.z-ARENA.z)<55&&(bossE.awake||bossE.mirror)?'boss1':nbMusic()||['camp','meadow','flats','citadel','expanse','hexwood','ancient'][zoneAt(player.pos.x,player.pos.z)];musicTick();
  achT-=dt;if(started&&achT<=0){achT=1;checkAch();}
  findInteract();
  hudT-=dt;if(hudT<=0){hudT=.1;hud();}
@@ -108,7 +115,7 @@ if(!window.INK_CONFIG&&INK_SITE){const a=document.createElement('a');a.className
  a.addEventListener('click',()=>{try{save();}catch(e){}loadRoster();const body=JSON.stringify({heroes:roster.heroes});a.href=INK_SITE+'#heroes='+btoa(unescape(encodeURIComponent(body))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');});
  a.href=INK_SITE;$('#appbox').prepend(a);}
 /* ---- version + app install ---- */
-const GAME_VER='3.0';$('#gver').textContent='Version '+GAME_VER+' · updates arrive automatically';
+const GAME_VER='3.1';$('#gver').textContent='Version '+GAME_VER+' · updates arrive automatically';
 {const last=lsGet('inkbound_ver');if(last&&last!==GAME_VER)setTimeout(()=>toast(`Updated to version ${GAME_VER}`,'good'),800);lsSet('inkbound_ver',GAME_VER);}
 (async()=>{try{if(!window.claude||typeof window.claude.use!=='function')return;const desktop=await window.claude.use('desktop');if(!desktop)return;
  if(desktop.app&&desktop.app.dock){desktop.app.dock.setIcon(drawAppIcon()).catch(()=>{});return;} // running as the installed app

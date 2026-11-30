@@ -26,7 +26,9 @@ Object.assign(VL,{
  cap_victory2:"Two titans down! You're a legend of the Notebook!",
  tess_dare:"You see only three sides of me. I am so much more.",tess_blink:"Unfold!",tess_rage:"Four dimensions... of FURY!",tess_die:"Folded... flat... forever...",
  mg_tfallen:"The Tesseract has fallen!",mg_trisen:"The Tesseract has unfolded in the Folded Expanse.",mg_z4:"Now entering... The Folded Expanse.",
- mg_daily:"Daily challenge complete!",mg_ach:"Achievement unlocked!",hero_special:"Take THIS!"
+ mg_daily:"Daily challenge complete!",mg_ach:"Achievement unlocked!",hero_special:"Take THIS!",
+ elder_dare:"A scribble, in my halls of stone? Then learn the old geometry.",elder_blink:"You cannot pin down what has no edges.",elder_rage:"Enough! Let the sky itself fall on you!",elder_die:"My pages... turn... to dust...",
+ dragon_dare:"Tiny inkling. You will make a fine cinder.",dragon_rage:"BURN, little lines! BURN!",dragon_die:"The last flame of the ancient blocks... fades..."
 });
 const VKEY={};for(const k in VL)VKEY[VL[k]]=k;
 const WEAPONS={
@@ -73,7 +75,7 @@ const PETS={
  pup:{n:'Doodle Pup',r:'common',col:'#ffc078',fx:{speed:.1,xp:.1},d:'Buff: +10% move speed and +10% XP.',price:280,lvl:1},
  turtle:{n:'Paperclip Turtle',r:'common',col:'#8ce99a',fx:{armor:12,hp:30},d:'Buff: +12 armor and +30 max HP.',price:320,lvl:2},
  fox:{n:'Origami Fox',r:'rare',col:'#ff922b',fx:{crit:.08,coin:.2},d:'Buff: +8% crit chance and +20% Ink Coins.',price:650,lvl:4},
- bunny:{n:'Eraser Bunny',r:'rare',col:'#f7a6b8',ab:'heal',d:'Ability: heals you 8% of your max HP every 7s while you fight.',price:700,lvl:4},
+ bunny:{n:'Eraser Bunny',r:'rare',col:'#f7a6b8',ab:'heal',d:'Ability: heals you 8% of your max HP every 12s while you fight.',price:700,lvl:4},
  firefly:{n:'Highlighter Firefly',r:'epic',col:'#c0eb75',ab:'laser',fly:true,d:'Ability: zaps the nearest cube every 1.2s.',price:1150,lvl:7},
  owl:{n:'Sticky Note Owl',r:'epic',col:'#ffe066',ab:'mark',fly:true,d:'Ability: marks the cube you aim at. Marked cubes take +30% damage.',price:1250,lvl:8},
  dragon:{n:'Staple Dragon',r:'legendary',col:'#9775fa',ab:'breath',fly:true,d:'Ability: breathes ink fire every 6s, scorching every cube within 9m.',price:2300,lvl:12}
@@ -106,19 +108,34 @@ const ET={
  // flying monsters of the higher areas
  crane:{n:'Paper Crane',s:1.3,hp:60,sp:6.5,dmg:11,xp:32,coin:[5,9],col:'#74c0fc',ai:'swoop',rng:2.4,cd:3.2,fly:6},
  kite:{n:'Sky Kite',s:1.6,hp:120,sp:5,dmg:13,xp:55,coin:[8,14],col:'#ff922b',ai:'ranged',rng:24,cd:1.7,fly:9},
- stormfold:{n:'Stormfold',s:2.2,hp:260,sp:7.5,dmg:22,xp:100,coin:[14,24],col:'#5f3dc4',ai:'swoop',rng:3,cd:2.6,fly:11}
+ stormfold:{n:'Stormfold',s:2.2,hp:260,sp:7.5,dmg:22,xp:100,coin:[14,24],col:'#5f3dc4',ai:'swoop',rng:3,cd:2.6,fly:11},
+ // Hexwood Hollow: witches and their brooms throw potions
+ witch:{n:'Witch Block',s:1.8,hp:240,sp:4.4,dmg:20,xp:120,coin:[16,26],col:'#5c940d',ai:'witch',rng:22,cd:2.3,deco:'witch'},
+ broom:{n:'Broom Rider',s:1.4,hp:170,sp:7,dmg:18,xp:115,coin:[15,25],col:'#862e9c',ai:'broom',rng:20,cd:2.6,fly:8,deco:'broom'},
+ cauldron:{n:'Cauldron Cube',s:2.8,hp:520,sp:2.6,dmg:30,xp:150,coin:[18,30],col:'#2b8a3e',ai:'slam',rng:4.6,cd:2.8,deco:'cauldron',slamFx:'poison'},
+ // The Ancient Ruins
+ golem:{n:'Ancient Golem',s:3.4,hp:900,sp:2.8,dmg:44,xp:230,coin:[26,40],col:'#a68a64',ai:'slam',rng:5,cd:2.6,deco:'golem'},
+ runeguard:{n:'Rune Guardian',s:1.9,hp:380,sp:4.2,dmg:52,xp:200,coin:[22,36],col:'#1971c2',ai:'sniper',rng:34,cd:3.6,deco:'rune'},
+ sage:{n:'Rune Sage',s:2,hp:420,sp:3.8,dmg:18,xp:190,coin:[22,34],col:'#e8c547',ai:'support',rng:16,cd:1.6,deco:'rune'},
+ drake:{n:'Drake Block',s:1.9,hp:340,sp:6.5,dmg:26,xp:210,coin:[24,38],col:'#e8590c',ai:'drake',rng:24,cd:2,fly:8,deco:'drake',burn:1},
+ elder:{n:'The Elder Wizard',s:4.2,hp:30000,sp:0,dmg:48,xp:9000,coin:[2200,2800],col:'#5f3dc4',ai:'elder',rng:45,cd:2,boss:true,deco:'wizard',face:true},
+ dragon:{n:'The Ancient Dragon',s:5.2,hp:42000,sp:0,dmg:58,xp:14000,coin:[3200,4000],col:'#c92a2a',ai:'dragon',rng:50,cd:2,boss:true,fly:9,deco:'dragon',face:true,burn:1}
 };
 const ETK=Object.keys(ET);
-const WR=255, ARENA=new V3(0,0,-185), ARENA2=new V3(0,0,226);
+const WR=395, ARENA=new V3(0,0,-185), ARENA2=new V3(0,0,226), ARENA3=new V3(358,0,0), ARENA4=new V3(-358,0,0);
+const ARENAS=[ARENA,ARENA2,ARENA3,ARENA4];
+const nearArena=(x,z,r)=>ARENAS.some(A=>Math.hypot(x-A.x,z-A.z)<r);
 const ZONES=[
  {n:'Margin Camp',lv:'Safe zone',safe:true},
  {n:'Doodle Meadows',lv:'Lv 1–4',types:['cubelet','cubelet','blocker'],cap:16,r:[26,90]},
  {n:'Eraser Flats',lv:'Lv 5–10',types:['cubelet','blocker','splitter','brick','warden','lancer','crane'],cap:15,r:[90,150]},
  {n:'The Cube Citadel',lv:'Lv 11–15',types:['blocker','splitter','brick','lancer','warden','tiler','crane','kite'],cap:14,r:[150,200]},
- {n:'The Folded Expanse',lv:'Lv 16–22',types:['tiler','lancer','warden','brick','splitter','kite','stormfold','stormfold'],cap:14,r:[200,WR-6]}
+ {n:'The Folded Expanse',lv:'Lv 16–22',types:['tiler','lancer','warden','brick','splitter','kite','stormfold','stormfold'],cap:14,r:[200,255]},
+ {n:'Hexwood Hollow',lv:'Lv 23–30',types:['witch','witch','broom','broom','cauldron','stormfold'],cap:14,r:[255,325]},
+ {n:'The Ancient Ruins',lv:'Lv 31–40',types:['golem','runeguard','sage','drake','drake','witch'],cap:13,r:[325,WR-6]}
 ];
-const zoneAt=(x,z)=>{const r=Math.hypot(x,z);return r<26?0:r<90?1:r<150?2:r<200?3:4;};
-const lvlAt=r=>r<90?clamp(1+Math.floor((r-26)/64*4),1,4):r<150?clamp(5+Math.floor((r-90)/60*6),5,10):r<200?clamp(11+Math.floor((r-150)/48*5),11,15):clamp(16+Math.floor((r-200)/49*7),16,22);
+const zoneAt=(x,z)=>{const r=Math.hypot(x,z);return r<26?0:r<90?1:r<150?2:r<200?3:r<255?4:r<325?5:6;};
+const lvlAt=r=>r<90?clamp(1+Math.floor((r-26)/64*4),1,4):r<150?clamp(5+Math.floor((r-90)/60*6),5,10):r<200?clamp(11+Math.floor((r-150)/48*5),11,15):r<255?clamp(16+Math.floor((r-200)/54*7),16,22):r<325?clamp(23+Math.floor((r-255)/70*8),23,30):clamp(31+Math.floor((r-325)/64*10),31,40);
 
 const QUESTS=[
  {t:'First Lines',d:'Defeat 8 Cubelets in Doodle Meadows. Reward includes your first pet!',k:'kill',x:'cubelet',n:8,r:{xp:120,c:80,pet:'pup'},i:VL.cap_q0},
@@ -131,7 +148,12 @@ const QUESTS=[
  {t:'Split Decision',d:'Defeat 12 Splitters.',k:'kill',x:'splitter',n:12,r:{xp:1400,c:500},i:VL.cap_q7},
  {t:'Topple the Monolith',d:'Defeat The Monolith in the Cube Citadel (far north).',k:'kill',x:'monolith',n:1,r:{xp:3000,c:1500},i:VL.cap_q8,win:VL.cap_victory},
  {t:'Into the Fold',d:'Reach level 16, ready for the Folded Expanse (far south).',k:'level',n:16,r:{xp:0,c:1200,it:['egg',1]},i:VL.cap_q9},
- {t:'Unfold the Tesseract',d:'Defeat The Tesseract in the Folded Expanse (far south).',k:'kill',x:'tesseract',n:1,r:{xp:6000,c:3000},i:VL.cap_q10,win:VL.cap_victory2}
+ {t:'Unfold the Tesseract',d:'Defeat The Tesseract in the Folded Expanse (far south).',k:'kill',x:'tesseract',n:1,r:{xp:6000,c:3000},i:VL.cap_q10,win:VL.cap_victory2},
+ {t:'Into the Hexwood',d:'Reach level 23 and enter Hexwood Hollow, beyond the Folded Expanse.',k:'level',n:23,r:{xp:0,c:2000,it:['potion_l',5]}},
+ {t:'Break the Coven',d:'Defeat 15 Witch Blocks. Their potions poison, burn and block your healing!',k:'kill',x:'witch',n:15,r:{xp:9000,c:2500}},
+ {t:'Ground the Brooms',d:'Defeat 12 Broom Riders.',k:'kill',x:'broom',n:12,r:{xp:10000,c:2800,it:['tonic',1]}},
+ {t:'The Elder Wizard',d:'Reach the Ancient Ruins and defeat The Elder Wizard (far east).',k:'kill',x:'elder',n:1,r:{xp:30000,c:6000,it:['tonic',2]}},
+ {t:'Dragonfall',d:'Defeat The Ancient Dragon in the Ancient Ruins (far west).',k:'kill',x:'dragon',n:1,r:{xp:45000,c:9000,it:['tonic',3]}}
 ];
 const BOUNTY=()=>({t:'Bounty: Cube Sweep',d:'Defeat 20 cubes of any kind.',k:'kill',x:'any',n:20,r:{xp:200+P.lvl*80,c:120+P.lvl*25},i:VL.cap_bounty});
 const KILL_LINES=[VL.hero_kill1,VL.hero_kill2];
@@ -190,7 +212,7 @@ const freshP=name=>({name,lvl:1,xp:0,coins:60,pts:0,stat:{STR:0,VIT:0,AGI:0,LUK:
 let P=freshP('Hero');
 const S={voice:true,vvol:1,sfx:.6,mus:.35,sens:1,invert:false,vmap:{},col:null};
 const D={};
-const MAXL=30, xpNeed=l=>Math.round(60*Math.pow(l,1.45));
+const MAXL=40, xpNeed=l=>Math.round(60*Math.pow(l,1.45));
 const SKEY='inkbound_cubewar_v1'; // never rename: every past version saves here
 const SAVE_VER=3;
 let migratedFrom=0;

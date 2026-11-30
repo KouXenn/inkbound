@@ -51,16 +51,17 @@ function tryDodge(){if(riding)toggleRide(false);
 }
 function updCombatTimers(dt){
  for(const k in spCd)if(spCd[k]>0)spCd[k]-=dt;
+ if(potCd>0){potCd-=dt;if(potCd<=0){potCd=0;hbDirty=true;}}
  if(stormT>0)stormT-=dt;if(dodgeCd>0)dodgeCd-=dt;
  if(burstN>0){burstT-=dt;if(burstT<=0){burstT=.07;const w=P.weapons[P.cur];if(w&&w.key==='pencil'){fireCd=0;fire();}burstN--;}}
 }
 function startReload(){const w=P.weapons[P.cur];if(!w)return;const W=WEAPONS[w.key];if(reloadT>0||w.ammo>=W.mag)return;reloadT=W.reload/D.reload;SFX.reload();bark('reload',VL.hero_reload1,45,.2);hbDirty=true;}
 function setWeapon(i){if(!P.weapons[i]||(i===P.cur&&player.stick.gun))return;P.cur=i;reloadT=0;burstN=0;stormT=0;setGun(player.stick,P.weapons[i].key);hbDirty=true;SFX.swap();}
 function cycleWeapon(dir){for(let k=1;k<=4;k++){const i=((P.cur+dir*k)%4+4)%4;if(P.weapons[i]){setWeapon(i);return;}}}
-let lastHurt=9,hurtFx=0;
+let lastHurt=9,hurtFx=0,potCd=0;const POT_CD=12;
 function hurt(ent,dmg,src){
  if(ent===PE){if(!alive(PE)||invuln>0)return;knockOffRide();const d=Math.max(1,Math.round(dmg*100/(100+D.armor*4)));P.hp-=d;hurtFx=1;lastHurt=0;SFX.hurt();
-  if(P.hp<=0){P.hp=0;die(src);}else if(P.hp<D.maxhp*.3)bark('low',VL.hero_low1,40);}
+  if(P.hp<=0){P.hp=0;die(src);}else{if(P.hp<D.maxhp*.3)bark('low',VL.hero_low1,40);const T=src&&ET[src.type];if(T&&T.burn&&!(src.mirror))addStatus('burn',2.5,d*.12);}}
  else if(ent.remote)netDamage(ent,dmg,src);
 }
 function die(src){
@@ -70,7 +71,7 @@ function die(src){
  if(src&&src.type==='monolith')say('mono',VL.mono_erased,2);
 }
 function respawn(){dead=false;recalc();P.hp=D.maxhp;player.pos.set(rand(-3,3),0,-7);player.vel.set(0,0,0);dodgeT=0;invuln=3;player.stick.g.visible=true;$('#dead').style.display='none';bark('respawn',VL.hero_respawn,5);save();}
-function heal(n){P.hp=Math.min(D.maxhp,P.hp+n);dmgNum(player.pos.clone().setY(2.3),'+'+n,'heal');}
+function heal(n){if(hexed()){dmgNum(player.pos.clone().setY(2.3),'Heal blocked','shield');return false;}P.hp=Math.min(D.maxhp,P.hp+n);dmgNum(player.pos.clone().setY(2.3),'+'+n,'heal');return true;}
 function gainXP(n){
  if(P.lvl>=MAXL)return;P.xp+=n*D.xp*(clanBuff?1.1:1);let up=false;
  while(P.lvl<MAXL&&P.xp>=xpNeed(P.lvl)){P.xp-=xpNeed(P.lvl);P.lvl++;P.pts+=3;up=true;}
@@ -90,12 +91,12 @@ function takeOne(i){const it=P.bag[i];if(!it)return;if(it.qty>1)it.qty--;else P.
 const potCount=()=>P.bag.reduce((s,b)=>s+(ITEMS[b.key].kind==='potion'?b.qty:0),0);
 function useItem(i){
  const it=P.bag[i];if(!it)return;const d=ITEMS[it.key];
- if(d.kind==='potion'){if(P.hp>=D.maxhp){toast('Already at full health');return;}heal(d.heal);takeOne(i);bark('potion',VL.hero_potion,8,.5);}
+ if(d.kind==='potion'){if(P.hp>=D.maxhp){toast('Already at full health');return;}if(hexed()){toast(`Healing is hexed for ${Math.ceil(ST.hex.t)}s!`,'bad');SFX.err();return;}if(potCd>0){toast(`Potion ready in ${Math.ceil(potCd)}s`,'bad');SFX.err();return;}heal(d.heal);potCd=POT_CD;takeOne(i);bark('potion',VL.hero_potion,8,.5);}
  else if(d.kind==='tonic'){P.pts++;takeOne(i);toast('+1 stat point','good');SFX.lvl();}
  else if(d.kind==='egg'){takeOne(i);hatchEgg();}
  hbDirty=true;
 }
-function quickPotion(){const miss=D.maxhp-P.hp;if(miss<1)return;let i=P.bag.findIndex(b=>b.key===(miss>110?'potion_l':'potion_s'));if(i<0)i=P.bag.findIndex(b=>ITEMS[b.key].kind==='potion');if(i<0){toast('No potions! Buy some from Nib.','bad');SFX.err();return;}useItem(i);}
+function quickPotion(){const miss=D.maxhp-P.hp;if(miss<1)return;if(potCd>0||hexed()){useItem(P.bag.findIndex(b=>ITEMS[b.key].kind==='potion'));return;}let i=P.bag.findIndex(b=>b.key===(miss>110?'potion_l':'potion_s'));if(i<0)i=P.bag.findIndex(b=>ITEMS[b.key].kind==='potion');if(i<0){toast('No potions! Buy some from Nib.','bad');SFX.err();return;}useItem(i);}
 function equipFromBag(i,slot){
  const it=P.bag[i];if(!it)return;const d=ITEMS[it.key];
  if(d.kind==='weapon'){let s=P.weapons.findIndex(w=>!w);if(s<0)s=P.cur;const old=P.weapons[s];P.bag.splice(i,1);P.weapons[s]={key:it.key,up:it.up||0,ammo:WEAPONS[it.key].mag};if(old)P.bag.splice(i,0,{key:old.key,qty:1,up:old.up});P.cur=-1;setWeapon(s);toast(`${d.name} equipped to slot ${s+1}`,'good');}
@@ -133,7 +134,7 @@ function completeQuest(){
  toast(`Quest complete: ${q.t}`,'big');SFX.lvl();say('captain',q.win||pick([VL.cap_win1,VL.cap_win2]),2);
  P.coins+=q.r.c;if(q.r.it)addItem(q.r.it[0],q.r.it[1]);if(q.r.xp)gainXP(q.r.xp);
  if(q.r.pet&&!P.pets.includes(q.r.pet)){P.pets.push(q.r.pet);if(!P.pet)setPet(q.r.pet);toast(`New pet: ${PETS[q.r.pet].n}! (press P)`,'rare');setTimeout(()=>say('captain',VL.cap_starter,1),2600);}
- setTimeout(()=>{const n=curQuest();toast(`New quest: ${n.t}`);say('captain',n.i,1);checkQuest();},5200);save();
+ setTimeout(()=>{const n=curQuest();toast(`New quest: ${n.t}`);if(n.i)say('captain',n.i,1);checkQuest();},5200);save();
 }
 
 
@@ -156,7 +157,7 @@ function petFollow(o,pos,yaw,dt,moving){
 function petAbility(dt){
  if(!myPet||!started||dead)return;const d=PETS[P.pet];if(!d.ab)return;
  const pp=myPet.g.position.clone().setY(myPet.g.position.y+.3);petS.t-=dt;
- if(d.ab==='heal'&&petS.t<=0&&lastHurt<6&&P.hp<D.maxhp*.95){petS.t=7;heal(Math.round(D.maxhp*.08));goalEvent('pet',null,3);burst(pp,'#f7a6b8',8,3,.12);bark('pet',VL.hero_pet,40,.3);}
+ if(d.ab==='heal'&&petS.t<=0&&lastHurt<6&&P.hp<D.maxhp*.95){petS.t=12;heal(Math.round(D.maxhp*.08));goalEvent('pet',null,3);burst(pp,'#f7a6b8',8,3,.12);bark('pet',VL.hero_pet,40,.3);}
  if(d.ab==='laser'&&petS.t<=0){const e=nearestEnemy(player.pos,22);petS.t=e?1.2:.3;if(e){tracer(pp,enemyCenter(e),'#94d82d',1.8);hitEnemy(e,Math.round((6+P.lvl*2.4)*D.dmg),PE,false);goalEvent('pet');}}
  if(d.ab==='mark'){petS.mt-=dt;if(petS.mt<=0){petS.mt=.25;camera.updateMatrixWorld();const f=new V3();camera.getWorldDirection(f);const h=castShot(camera.position,f,60);if(h.e)petS.mark=h.e;}
   if(petS.mark&&!petS.mark.alive)petS.mark=null;markRing.visible=!!petS.mark;if(petS.mark){const e=petS.mark;markRing.position.set(e.g.position.x,.1,e.g.position.z);markRing.scale.setScalar(e.t.s*.9+.4);}}

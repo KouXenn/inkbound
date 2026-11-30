@@ -40,8 +40,11 @@ const INK_SERVER = (window.INK_CONFIG && window.INK_CONFIG.server) || '';
  setInterval(()=>flush(false),70);
  const room=Object.freeze({
   presence(patch){if(!patch||typeof patch!=='object')return Promise.reject({code:'invalid_argument'});
-   for(const k of Object.keys(patch)){if(patch[k]===null)delete mine[k];else mine[k]=patch[k];}
-   pending=Object.assign(pending||{},patch);return Promise.resolve();},
+   // the game always sends its whole state, so anything missing from it is cleared on the server too
+   // (otherwise old fields pile up and the state grows past the size limit)
+   const out=Object.assign({},patch);for(const k of Object.keys(mine))if(!(k in patch))out[k]=null;
+   for(const k of Object.keys(out)){if(out[k]===null)delete mine[k];else mine[k]=out[k];}
+   pending=Object.assign(pending||{},out);return Promise.resolve();},
   onPeers(fn){peerL.push(fn);if(snap.length)Promise.resolve().then(()=>fn({peers:snap,joined:snap,left:[],updated:[]}));return()=>{const i=peerL.indexOf(fn);if(i>=0)peerL.splice(i,1);};},
   peers(){return snap;},
   connected(){return connected;},

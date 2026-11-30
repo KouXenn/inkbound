@@ -26,7 +26,9 @@ const VO={
  hero:{n:null,p:1.05,r:1.08,want:/alex|mark|tom|aaron|eric|christopher|us english/i},
  margin:{n:'The Margin',p:.85,r:.92,want:/serena|tessa|fiona|sonia|natasha|google uk english female/i},
  mono:{n:'The Monolith',p:.1,r:.72,want:/fred|ralph|bruce|daniel|\bmale\b/i},
- tess:{n:'The Tesseract',p:.35,r:.82,want:/zira|hazel|susan|catherine|female/i}
+ tess:{n:'The Tesseract',p:.35,r:.82,want:/zira|hazel|susan|catherine|female/i},
+ elder:{n:'The Elder Wizard',p:.6,r:.85,quiet:true,want:/daniel|george|\bmale\b/i},
+ dragon:{n:'The Ancient Dragon',p:.1,r:.7,quiet:true,want:/fred|ralph|\bmale\b/i}
 };
 let voices=[];
 function loadVoices(){
@@ -53,6 +55,7 @@ function say(who,text,prio=1){
  chat(name,text,'vo');
  if(!S.voice||!started)return;
  try{
+  if(v.quiet)return; // new speakers show subtitles until their voice lines are recorded
   const id=VKEY[text];if(id&&!clipBad[id]){playClip(id,who,text,prio);return;}
   ttsSay(who,text,prio);
  }catch(e){}
@@ -78,7 +81,11 @@ const TRACKS={
  citadel:{bpm:96,root:57,sc:'min',prog:[0,5,6,4],arp:[0,1,2,1,3,1,2,1],lw:'sawtooth',lv:.02,dr:1},
  expanse:{bpm:100,root:65,sc:'lyd',prog:[0,1,4,0],arp:[0,2,3,1,2,0,3,2],lw:'triangle',lv:.045,dr:1},
  boss1:{bpm:150,root:57,sc:'min',prog:[0,0,5,6],arp:[0,1,2,3,2,1,0,1],lw:'sawtooth',lv:.024,dr:2},
- boss2:{bpm:162,root:59,sc:'min',prog:[0,6,5,4],arp:[0,2,1,3,0,2,3,1],lw:'square',lv:.026,dr:2}
+ boss2:{bpm:162,root:59,sc:'min',prog:[0,6,5,4],arp:[0,2,1,3,0,2,3,1],lw:'square',lv:.026,dr:2},
+ hexwood:{bpm:92,root:55,sc:'dor',prog:[0,3,5,2],arp:[0,2,1,3,1,2,0,1],lw:'triangle',lv:.04,dr:1},
+ ancient:{bpm:88,root:52,sc:'min',prog:[0,5,3,6],arp:[0,1,3,2,0,2,1,3],lw:'sine',lv:.055,dr:1},
+ boss3:{bpm:156,root:55,sc:'dor',prog:[0,5,3,4],arp:[0,2,3,1,2,3,1,0],lw:'sawtooth',lv:.022,dr:2},
+ boss4:{bpm:170,root:52,sc:'min',prog:[0,6,0,5],arp:[0,1,0,3,0,2,0,3],lw:'sawtooth',lv:.026,dr:2}
 };
 let musTrack=null,musWant='camp',musNextT=0,musStep=0;
 const mf=n=>440*Math.pow(2,(n-69)/12);

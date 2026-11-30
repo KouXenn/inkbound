@@ -31,7 +31,7 @@ const empty=(label,attrs='')=>`<div class="cell empty" ${attrs}>${label}</div>`;
 let panelOpen=false,curTab='inv',selBag=-1,dropArm=-1,selInv=null,resetArm=false;
 const TABS=[['inv','Inventory'],['bag','Bag'],['pets','Pets'],['style','Style'],['stats','Stats'],['arts','Artifacts'],['quests','Quests'],['goals','Goals'],['shop','Shop'],['clan','Clan & PvP'],['settings','Settings']];
 function openPanel(tab){panelOpen=true;curTab=tab;for(const k in keys)keys[k]=false;mouseDown=false;joy.x=joy.y=0;$('#panel').style.display='flex';hidePause();if(document.pointerLockElement)document.exitPointerLock();renderPanel();}
-function closePanel(){panelOpen=false;$('#panel').style.display='none';dropArm=-1;resetArm=false;if(lockSupported&&!isTouch&&started){requestLock();setTimeout(()=>{if(!locked&&!panelOpen&&started&&lockSupported)showPause();},400);}}
+function closePanel(){panelOpen=false;$('#panel').style.display='none';dropArm=-1;resetArm=false;hidePause();relock();}
 function togglePanel(tab){if(panelOpen&&curTab===tab)closePanel();else openPanel(tab);}
 function renderPanel(){
  if(!panelOpen)return;
@@ -84,7 +84,7 @@ function tabQuests(){
  const q=curQuest(),pr=q.k==='level'?P.lvl:q.k==='arts'?P.arts.filter(Boolean).length:P.qp;
  return `<div class="two"><div><h3>Current quest</h3><div class="qcard"><h4 style="margin:0;font-family:'Permanent Marker';font-weight:400;font-size:20px">${esc(q.t)}</h4><p style="margin:4px 0">${esc(q.d)}</p><div class="bar"><i style="width:${Math.min(100,pr/q.n*100)}%;background:var(--amb)"></i><b>${Math.min(pr,q.n)} / ${q.n}</b></div><p class="fine" style="margin-top:8px">Reward: ${q.r.xp?q.r.xp+' XP · ':''}${q.r.c} Ink Coins${q.r.it?' · '+ITEMS[q.r.it[0]].name+' ×'+q.r.it[1]:''}</p><p><i>Captain Ink: “${esc(q.i)}”</i></p><button class="btn sm alt" data-act="replay">Hear briefing again</button></div>
  <p>Story quests done: <b>${Math.min(P.q,QUESTS.length)} / ${QUESTS.length}</b>${P.bounties?` · Bounties: <b>${P.bounties}</b>`:''}</p></div>
- <div><h3>Field guide</h3><table class="st">${ZONES.map(z=>`<tr><td><b>${z.n}</b><br><span class="fine">${z.safe?'Shop, quests, fast regen. Cubes can’t enter.':z.types.filter((v,i,a)=>a.indexOf(v)===i).map(t=>ET[t].n).join(', ')}</span></td><td>${z.lv}</td></tr>`).join('')}<tr><td><b>The Monolith</b><br><span class="fine">Boss of the Citadel, far north. Respawns 3 min after defeat.</span></td><td>Lv 15</td></tr><tr><td><b>Golden Cube</b><br><span class="fine">Rare, fast, harmless. Chase it for a fortune.</span></td><td>Event</td></tr></table></div></div>`;
+ <div><h3>Field guide</h3><table class="st">${ZONES.map(z=>`<tr><td><b>${z.n}</b><br><span class="fine">${z.safe?'Shop, quests, fast regen. Cubes can’t enter.':z.types.filter((v,i,a)=>a.indexOf(v)===i).map(t=>ET[t].n).join(', ')}</span></td><td>${z.lv}</td></tr>`).join('')}<tr><td><b>The Monolith</b><br><span class="fine">Boss of the Citadel, far north. Respawns 3 min after defeat.</span></td><td>Lv 15</td></tr><tr><td><b>The Tesseract</b><br><span class="fine">Boss of the Folded Expanse, far south.</span></td><td>Lv 22</td></tr><tr><td><b>The Elder Wizard</b><br><span class="fine">Ancient Ruins, far east. Meteors, hexes, blinks.</span></td><td>Lv 35</td></tr><tr><td><b>The Ancient Dragon</b><br><span class="fine">Ancient Ruins, far west. Fire breath and diving slams.</span></td><td>Lv 40</td></tr><tr><td><b>Potions</b><br><span class="fine">Red hurts, green poisons, blue slows, purple blocks all healing. Pink heals cubes!</span></td><td>Hexwood</td></tr><tr><td><b>Golden Cube</b><br><span class="fine">Rare, fast, harmless. Chase it for a fortune.</span></td><td>Event</td></tr></table></div></div>`;
 }
 function tabShop(){
  const ok=inCamp(),w=P.weapons[P.cur];
@@ -213,11 +213,14 @@ function hud(){
  const w=P.weapons[P.cur];if(w){const W=WEAPONS[w.key],SP=SPECIALS[w.key],c=spCd[w.key]||0;$('#ammoN').textContent=reloadT>0?'Reloading…':stormT>0&&w.key==='smg'?'∞ STORM':`${w.ammo} / ${W.mag}`;$('#ammoW').textContent=W.name+(w.up?' +'+w.up:'');
   $('#spec').innerHTML=`<span class="${c>0?'':'rdy'}">[F] ${SP.n} ${c>0?Math.ceil(c)+'s':'ready'}</span><span class="${dodgeCd>0?'':'rdy'}">[Shift tap] Dodge ${dodgeCd>0?dodgeCd.toFixed(1)+'s':'ready'}</span>`;}
  if(hbDirty){renderHotbar();hbDirty=false;}
+ lockHint(wantLock);
+ {let h='';for(const k of STK)if(ST[k].t>0)h+=`<span style="background:${STINFO[k].col}">${STINFO[k].n} ${Math.ceil(ST[k].t)}s</span>`;if(potCd>0)h+=`<span style="background:#495057">Potion ${Math.ceil(potCd)}s</span>`;const se=$('#stat');if(se.innerHTML!==h)se.innerHTML=h;}
  const z=zoneAt(player.pos.x,player.pos.z);$('#zone').textContent=`${ZONES[z].n} · ${ZONES[z].lv}`;$('#srv').textContent=room?(!roomConn?'Notebook-1 · connecting…':others.size?`Notebook-1 · ${others.size+1} online · ${isHost?'you host the cubes':'shared battle'}`:'Notebook-1 · just you right now'):(roomErr?'Solo · multiplayer unavailable for this account here':'Solo · share this page to play together');$('#petn').textContent=P.pet?'Pet: '+PETS[P.pet].n:'';
  const q=curQuest(),pr=q.k==='level'?P.lvl:q.k==='arts'?P.arts.filter(Boolean).length:P.qp;
  $('#quest').innerHTML=`<h4>${esc(q.t)}</h4><div>${esc(q.d)}</div><div class="bar"><i style="width:${Math.min(100,pr/q.n*100)}%"></i></div><div class="fine">${Math.min(pr,q.n)} / ${q.n} · J for details</div>`;
  const low=P.hp/D.maxhp;$('#vig').style.boxShadow=`inset 0 0 ${90+hurtFx*60}px ${20+hurtFx*40}px rgba(255,40,70,${Math.max(hurtFx*.5,low<.3?(.3-low)*1.6:0)})`;
- const bb=$('#boss'),BE=bossE&&Math.hypot(player.pos.x-ARENA.x,player.pos.z-ARENA.z)<70?bossE:boss2E&&Math.hypot(player.pos.x-ARENA2.x,player.pos.z-ARENA2.z)<70?boss2E:null;if(BE&&started){bb.style.display='block';bb.querySelector('div').textContent=BE.t.n;bb.querySelector('i').style.width=(BE.hp/BE.maxhp*100)+'%';bb.querySelector('i').style.background=BE===boss2E?'#1098ad':'#5b3fa8';bb.querySelector('b').textContent=`${Math.ceil(BE.hp)} / ${BE.maxhp}${BE.enraged?' · ENRAGED':''}`;}else bb.style.display='none';
+ const bb=$('#boss');let BE=null,BC='#5b3fa8';for(const [be,A,col] of [[bossE,ARENA,'#5b3fa8'],[boss2E,ARENA2,'#1098ad'],[NB.elder.e,ARENA3,'#7048e8'],[NB.dragon.e,ARENA4,'#e03131']])if(be&&be.alive&&Math.hypot(player.pos.x-A.x,player.pos.z-A.z)<70){BE=be;BC=col;break;}
+ if(BE&&started){bb.style.display='block';bb.querySelector('div').textContent=BE.t.n;bb.querySelector('i').style.width=(BE.hp/BE.maxhp*100)+'%';bb.querySelector('i').style.background=BC;bb.querySelector('b').textContent=`${Math.ceil(BE.hp)} / ${BE.maxhp}${BE.enraged?' · ENRAGED':''}`;}else bb.style.display='none';
  if(lastZone!==z&&started){lastZone=z;toast(`${ZONES[z].n} · ${ZONES[z].lv}`,'big');seenZones.add(z);}
 }
 let lastZone=0;const seenZones=new Set([0]);
@@ -228,11 +231,11 @@ function drawMinimap(){
  mx.fillStyle='#f6f3ea';mx.fillRect(0,0,W,W);
  mx.strokeStyle='rgba(110,165,220,.35)';mx.lineWidth=1;const step=10*sc;for(let g=((-cx*sc+W/2)%step+step)%step;g<W;g+=step){mx.beginPath();mx.moveTo(g,0);mx.lineTo(g,W);mx.stroke();}for(let g=((-cz*sc+W/2)%step+step)%step;g<W;g+=step){mx.beginPath();mx.moveTo(0,g);mx.lineTo(W,g);mx.stroke();}
  const circ=(x,z,r,fill,stroke,lw=2)=>{mx.beginPath();mx.arc(X(x),Y(z),r,0,TAU);if(fill){mx.fillStyle=fill;mx.fill();}if(stroke){mx.strokeStyle=stroke;mx.lineWidth=lw;mx.stroke();}};
- circ(0,0,WR*sc,'rgba(77,171,247,.12)');circ(0,0,200*sc,'rgba(123,92,255,.12)');circ(0,0,150*sc,'rgba(255,157,176,.2)');circ(0,0,90*sc,'#f6f3ea');circ(0,0,26*sc,'rgba(255,216,107,.45)','#16161d');for(const r of [90,150,200])circ(0,0,r*sc,null,'rgba(22,22,29,.35)',1.5);circ(0,0,WR*sc,null,'#2a1f4d',3);circ(ARENA.x,ARENA.z,24*sc,'rgba(42,31,77,.35)','#2a1f4d');circ(ARENA2.x,ARENA2.z,24*sc,'rgba(34,184,207,.3)','#0b7285');
+ circ(0,0,WR*sc,'rgba(201,166,110,.22)');circ(0,0,325*sc,'rgba(92,148,13,.16)');circ(0,0,255*sc,'rgba(77,171,247,.12)');circ(0,0,200*sc,'rgba(123,92,255,.12)');circ(0,0,150*sc,'rgba(255,157,176,.2)');circ(0,0,90*sc,'#f6f3ea');circ(0,0,26*sc,'rgba(255,216,107,.45)','#16161d');for(const r of [90,150,200,255,325])circ(0,0,r*sc,null,'rgba(22,22,29,.35)',1.5);circ(ARENA3.x,ARENA3.z,24*sc,'rgba(112,72,232,.3)','#5f3dc4');circ(ARENA4.x,ARENA4.z,24*sc,'rgba(224,49,49,.25)','#c92a2a');circ(0,0,WR*sc,null,'#2a1f4d',3);circ(ARENA.x,ARENA.z,24*sc,'rgba(42,31,77,.35)','#2a1f4d');circ(ARENA2.x,ARENA2.z,24*sc,'rgba(34,184,207,.3)','#0b7285');
  mx.strokeStyle='rgba(29,43,107,.55)';mx.lineWidth=Math.max(2,9*sc);mx.beginPath();for(let z=-182;z<=182;z+=6){const x=riverX(z);if(z===-182)mx.moveTo(X(x),Y(z));else mx.lineTo(X(x),Y(z));}mx.stroke();
  mx.strokeStyle='rgba(201,160,100,.55)';mx.lineWidth=Math.max(2,14*sc);mx.beginPath();for(let x=-170;x<=-92;x+=6){const z=20+6*Math.sin(x*.05);if(x===-170)mx.moveTo(X(x),Y(z));else mx.lineTo(X(x),Y(z));}mx.stroke();
  for(const c of chests){mx.fillStyle=c.open?'#bbb':TIERC[c.tier];const s=bigMap?5:7;mx.fillRect(X(c.pos.x)-s/2,Y(c.pos.z)-s/2,s,s);mx.strokeStyle='#16161d';mx.lineWidth=1.5;mx.strokeRect(X(c.pos.x)-s/2,Y(c.pos.z)-s/2,s,s);}
- for(const e of enemies){if(!e.alive)continue;const b=e.t.boss,r=b?(bigMap?7:10):e.type==='golden'?5:3.2;circ(e.g.position.x,e.g.position.z,r,e.type==='golden'?'#f5c542':e.type==='monolith'?'#5b3fa8':e.type==='tesseract'?'#1098ad':'#ff4d6d',e.type==='golden'||b?'#16161d':null,1.5);}
+ for(const e of enemies){if(!e.alive)continue;const b=e.t.boss,r=b?(bigMap?7:10):e.type==='golden'?5:3.2;circ(e.g.position.x,e.g.position.z,r,e.type==='golden'?'#f5c542':e.type==='monolith'?'#5b3fa8':e.type==='tesseract'?'#1098ad':e.type==='elder'?'#7048e8':e.type==='dragon'?'#e03131':'#ff4d6d',e.type==='golden'||b?'#16161d':null,1.5);}
  for(const n of npcs)circ(n.pos.x,n.pos.z,4,'#ffd43b','#16161d',1.5);
  for(const o of others.values())if(!o.dead&&o.inGame)circ(o.st.g.position.x,o.st.g.position.z,4,'#4dabf7','#16161d',1.5);
  const px=X(player.pos.x),pz=Y(player.pos.z),fx=-Math.sin(player.yaw),fz=-Math.cos(player.yaw),rx=Math.cos(player.yaw),rz=-Math.sin(player.yaw),k=bigMap?1.6:2.2;
@@ -247,9 +250,17 @@ function hidePause(){pauseVis=false;$('#pause').style.display='none';}
 const keys={};
 const isTouch=IS_TOUCH;
 let locked=false,lockSupported=!isTouch&&!!canvas.requestPointerLock;
-function requestLock(){if(!lockSupported)return;try{const r=canvas.requestPointerLock();if(r&&r.catch)r.catch(()=>{});}catch(e){lockSupported=false;}}
-document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===canvas;if(locked)hidePause();else if(started&&!panelOpen&&lockSupported&&!chatting)showPause();});
-document.addEventListener('pointerlockerror',()=>{lockSupported=false;hidePause();});
+/* Shift-lock: the mouse is always captured while you play. Browsers only allow capturing it
+   right after a click or key press, so if closing a menu can't re-capture it (e.g. you closed
+   it with Esc), the very next click or key press does. */
+let wantLock=false,userUnlock=false;
+function requestLock(){if(!lockSupported||isTouch)return;try{const r=canvas.requestPointerLock();if(r&&r.catch)r.catch(()=>{wantLock=true;lockHint(true);});}catch(e){wantLock=true;lockHint(true);}}
+function lockHint(v){const h=$('#lockhint');if(h)h.style.display=v&&started&&!panelOpen&&!chatting&&!pauseVis&&!locked?'block':'none';}
+function relock(){if(!started||panelOpen||chatting||pauseVis||locked||!lockSupported||isTouch)return;wantLock=true;requestLock();setTimeout(()=>{if(!locked&&wantLock)lockHint(true);},300);}
+document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===canvas;if(locked){wantLock=false;hidePause();lockHint(false);}
+ else if(started&&!panelOpen&&lockSupported&&!chatting&&!wantLock)showPause();});
+document.addEventListener('pointerlockerror',()=>{wantLock=true;lockHint(true);});
+addEventListener('mousedown',e=>{if(wantLock&&!locked&&started&&!panelOpen&&!chatting&&!pauseVis&&!e.target.closest('button,input,select,a,#panel,#hotbar'))requestLock();},true);
 function look(dx,dy){const s=.0024*S.sens;player.yaw-=dx*s;player.pitch=clamp(player.pitch-dy*s*(S.invert?-1:1),-1.15,.85);}
 let drag=null;
 canvas.addEventListener('mousedown',e=>{if(!started||panelOpen||isTouch)return;if(e.button===0)mouseDown=true;if(!locked&&lockSupported)requestLock();drag={x:e.clientX,y:e.clientY};});
@@ -265,8 +276,9 @@ addEventListener('keydown',e=>{
  if(k==='enter'&&!panelOpen&&!pauseVis){e.preventDefault();openChat();return;}
  if(k==='tab'){e.preventDefault();togglePanel('inv');return;}
  if(TABKEY[k]&&!e.ctrlKey&&!e.metaKey){togglePanel(TABKEY[k]);return;}
- if(k==='escape'){if(panelOpen)closePanel();else if(pauseVis)hidePause();else if(!locked)openPanel('settings');return;}
+ if(k==='escape'){if(panelOpen)closePanel();else if(pauseVis){hidePause();relock();}else if(!locked&&!wantLock)openPanel('settings');return;}
  if(panelOpen||pauseVis)return;
+ if(!locked&&wantLock&&k!=='escape')requestLock();
  if(k===' '){e.preventDefault();jumpReq=true;}
  keys[k]=true;
  if(k>='1'&&k<='4')setWeapon(+k-1);if(k==='r')startReload();if(k==='e')interact();if(k==='q')quickPotion();if(k==='m')bigMap=!bigMap;if(k==='f')useSpecial();if(k==='u'&&!e.repeat)setPvp(!pvpOn);if(k==='x'&&!e.repeat)toggleRide();
@@ -275,9 +287,9 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>{const k=e.key.toLowerCase();keys[k]=false;if(k==='shift'&&started&&!panelOpen&&performance.now()-shiftT<210)tryDodge();});
 const chatIn=$('#chatin');let chatting=false;
 function openChat(){chatting=true;for(const k in keys)keys[k]=false;mouseDown=false;chatIn.style.display='block';chatIn.value='';if(document.pointerLockElement)document.exitPointerLock();setTimeout(()=>chatIn.focus(),0);}
-function closeChat(send){if(send)sendChat(chatIn.value);chatting=false;chatIn.blur();chatIn.style.display='none';if(lockSupported&&!isTouch)requestLock();setTimeout(()=>{if(!locked&&!panelOpen&&started&&lockSupported&&!chatting)showPause();},400);}
+function closeChat(send){if(send)sendChat(chatIn.value);chatting=false;chatIn.blur();chatIn.style.display='none';relock();}
 chatIn.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')closeChat(true);else if(e.key==='Escape')closeChat(false);});
-$('#resume').addEventListener('click',()=>{hidePause();requestLock();});
+$('#resume').addEventListener('click',()=>{hidePause();wantLock=true;requestLock();});
 $('#pmenu').addEventListener('click',()=>openPanel('settings'));
 // touch
 if(isTouch){
