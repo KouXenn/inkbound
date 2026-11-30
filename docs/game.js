@@ -2925,7 +2925,7 @@ function acctMsg(m){const e=$('#ac-msg');if(e)e.textContent=m;}
 function acctBox(){
  const bk=`<button class="btn sm alt" data-ac="dl">Download backup</button><button class="btn sm alt" data-ac="load">Load backup file</button><button class="btn sm alt" data-ac="code">Copy backup code</button><button class="btn sm alt" data-ac="paste">Paste backup code</button><textarea id="bkcode" rows="3" style="display:none;width:100%" placeholder="Paste a backup code here, then press Load backup" aria-label="Backup code"></textarea>`;
  if(!ACCT_BASE)return `<div class="fine" style="width:100%">Back up your heroes or move them to another device:</div>${bk}`;
- if(cloudOn===false&&!acct)return `<div class="fine" style="width:100%">☁ Cloud save (play your heroes on any device) is coming soon. Until then, back up your heroes or move them to another device:</div>${bk}`;
+ if(cloudOn!==true&&!acct)return `<div class="fine" style="width:100%">☁ Cloud save (play your heroes on any device) is coming soon. Until then, back up your heroes or move them to another device:</div>${bk}`;
  if(acct)return `<div class="fine" style="width:100%">☁ Logged in as <b>${esc(acct.u)}</b>. Your heroes save to the cloud automatically. ${esc(lastSyncMsg)}</div><button class="btn sm" data-ac="sync">Sync now</button><button class="btn sm alt" data-ac="out">Log out</button>${bk}`;
  return `<div class="fine" style="width:100%">☁ <b>Cloud save</b>: play your heroes on any device. Just a game username and password (no email).</div>
   <input id="ac-u" type="text" maxlength="16" placeholder="Username" autocomplete="username" style="width:130px"><input id="ac-p" type="password" maxlength="64" placeholder="Password" autocomplete="current-password" style="width:130px">
