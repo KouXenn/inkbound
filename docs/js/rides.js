@@ -47,7 +47,7 @@ function knockOffRide(){if(!riding)return;toggleRide(false);rideCd=2;toast('Knoc
 function rideSpeedMul(pos){
  if(!riding)return 1;const r=RIDES[rideKey()]||RIDES.board;
  const inRiver=riverD(pos.x,pos.z)<5;
- return r.sp*(inRiver&&!r.hover?.55:1)/(inRiver&&r.hover?.65:1); // hovering rides ignore the river slowdown
+ return r.sp*(1+.06*rideLv(rideKey()))*(inRiver&&!r.hover?.55:1)/(inRiver&&r.hover?.65:1); // hovering rides ignore the river slowdown
 }
 function updRide(dt){
  if(rideCd>0)rideCd-=dt;

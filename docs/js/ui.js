@@ -29,14 +29,14 @@ function describe(it){const d=ITEMS[it.key];
 const cell=(it,attrs,sel,sub)=>{const d=ITEMS[it.key];return `<div class="cell r-${d.r}${sel?' sel':''}" ${attrs}>${icon(it)}<span>${esc(d.short||d.name)}${it.up?' +'+it.up:''}</span>${sub?`<span style="font-size:9.5px;opacity:.7">${sub}</span>`:''}${it.qty>1?`<span class="q">×${it.qty}</span>`:''}</div>`;};
 const empty=(label,attrs='')=>`<div class="cell empty" ${attrs}>${label}</div>`;
 let panelOpen=false,curTab='inv',selBag=-1,dropArm=-1,selInv=null,resetArm=false;
-const TABS=[['inv','Inventory'],['bag','Bag'],['pets','Pets'],['style','Style'],['stats','Stats'],['arts','Artifacts'],['quests','Quests'],['goals','Goals'],['shop','Shop'],['clan','Clan & PvP'],['settings','Settings']];
+const TABS=[['inv','Inventory'],['bag','Bag'],['pets','Pets'],['style','Style'],['stats','Stats'],['cls','Class'],['arts','Artifacts'],['quests','Quests'],['goals','Goals'],['shop','Shop'],['craft','Workbench'],['dungeon','Dungeons'],['clan','Clan & PvP'],['trade','Trade'],['ranks','Ranks'],['settings','Settings']];
 function openPanel(tab){panelOpen=true;curTab=tab;for(const k in keys)keys[k]=false;mouseDown=false;joy.x=joy.y=0;$('#panel').style.display='flex';hidePause();if(document.pointerLockElement)document.exitPointerLock();renderPanel();}
 function closePanel(){panelOpen=false;$('#panel').style.display='none';dropArm=-1;resetArm=false;hidePause();relock();}
 function togglePanel(tab){if(panelOpen&&curTab===tab)closePanel();else openPanel(tab);}
 function renderPanel(){
  if(!panelOpen)return;
  $('#tabs').innerHTML=TABS.map(([k,n])=>`<button data-tab="${k}" class="${k===curTab?'on':''}">${n}${k==='stats'&&P.pts?' ('+P.pts+')':''}${k==='goals'&&P.daily&&P.daily.list.some(d=>!d.done)?' •':''}</button>`).join('')+'<button class="x" data-act="close">Close</button>';
- $('#pbody').innerHTML=({style:tabStyle,goals:tabGoals,pets:tabPets,inv:tabInv,bag:tabBag,stats:tabStats,arts:tabArts,quests:tabQuests,shop:tabShop,clan:tabClan,settings:tabSettings})[curTab]();
+ $('#pbody').innerHTML=({style:tabStyle,goals:tabGoals,pets:tabPets,inv:tabInv,bag:tabBag,stats:tabStats,cls:tabClass,arts:tabArts,quests:tabQuests,shop:tabShop,craft:tabCraft,dungeon:tabDungeon,clan:tabClan,trade:tabTrade,ranks:tabRanks,settings:tabSettings})[curTab]();
 }
 function tabInv(){
  const w=P.weapons.map((x,i)=>x?cell(x,`data-act="selinv" data-k="w" data-i="${i}"`,selInv&&selInv.k==='w'&&selInv.i===i,i===P.cur?'active':'slot '+(i+1)):empty('Slot '+(i+1))).join('');
@@ -61,8 +61,8 @@ function tabBag(){
  return `<div class="two"><div><h3>Bag · ${P.bag.length} / ${P.bagSize} slots</h3><div class="grid">${cells}</div></div><div><div class="detail">${det}</div></div></div>`;
 }
 function tabPets(){
- const cards=Object.entries(PETS).map(([k,d])=>{const own=P.pets.includes(k),act=P.pet===k;return `<div class="shopitem" style="${act?'background:#fff3c4':''}${own?'':';opacity:.6'}">${icon({key:'pet_'+k})}<div class="nm">${esc(d.n)} <span class="rar" style="color:${RAR[d.r].c}">${RAR[d.r].n}</span><small>${esc(d.d)}</small></div>${own?(act?'<button class="btn sm alt" data-act="petoff">Dismiss</button>':`<button class="btn sm" data-act="petset" data-k="${k}">Summon</button>`):`<span class="price">${d.price} c · Lv ${d.lvl}</span>`}</div>`;}).join('');
- return `<div class="two"><div><h3>Your pets · ${P.pets.length} / ${Object.keys(PETS).length}</h3>${cards}</div><div><div class="detail"><h4>How pets work</h4><p>One pet follows you at a time. <b>Buff pets</b> boost your stats while summoned. <b>Ability pets</b> fight beside you: healing, zapping, marking targets or breathing ink fire.</p><p>Buy pets or Mystery Pet Eggs from Quartermaster Nib, or find eggs in chests (better chests, better odds). Hatch an egg from your Bag.</p><p class="fine">Other players can see your pet when you play together.</p></div></div></div>`;
+ const cards=Object.entries(PETS).map(([k,d])=>{const own=P.pets.includes(k),act=P.pet===k;return `<div class="shopitem" style="${act?'background:#fff3c4':''}${own?'':';opacity:.6'}">${icon({key:'pet_'+k})}<div class="nm">${esc(d.n)} <span class="rar" style="color:${RAR[d.r].c}">${RAR[d.r].n}</span>${own?` · <b>Pet Lv ${petLvOf(k)}</b>`:''}<small>${esc(d.d)}${own?` ${petNext(petLvOf(k))?`(${Math.floor((P.petXP[k]||0))} / ${petNext(petLvOf(k))} pet XP)`:'(max level)'}`:''}</small></div>${own?(act?'<button class="btn sm alt" data-act="petoff">Dismiss</button>':`<button class="btn sm" data-act="petset" data-k="${k}">Summon</button>`):`<span class="price">${d.price} c · Lv ${d.lvl}</span>`}</div>`;}).join('');
+ return `<div class="two"><div><h3>Your pets · ${P.pets.length} / ${Object.keys(PETS).length}</h3>${cards}</div><div><div class="detail"><h4>How pets work</h4><p>One pet follows you at a time. <b>Buff pets</b> boost your stats while summoned. <b>Ability pets</b> fight beside you: healing, zapping, marking targets or breathing ink fire.</p><p>Buy pets or Mystery Pet Eggs from Quartermaster Nib, or find eggs in chests (better chests, better odds). Hatch an egg from your Bag.</p><p><b>Pet levels:</b> your summoned pet earns pet XP whenever you defeat cubes (Pet Treats from the Workbench give more). Each level makes buffs 6% stronger and abilities 4% faster. At level 5 your bond gives you +6% damage, and +12% at level 10.</p><p class="fine">Other players can see your pet when you play together.</p></div></div></div>`;
 }
 function tabStats(){
  const ST=[['STR','Strength','+4% weapon damage'],['VIT','Vitality','+12 max HP, +0.12 HP/s regen'],['AGI','Agility','+2% fire rate, +1% move speed'],['LUK','Luck','+1% crit chance, +2% Ink Coins']];
@@ -84,7 +84,7 @@ function tabQuests(){
  const q=curQuest(),pr=q.k==='level'?P.lvl:q.k==='arts'?P.arts.filter(Boolean).length:P.qp;
  return `<div class="two"><div><h3>Current quest</h3><div class="qcard"><h4 style="margin:0;font-family:'Permanent Marker';font-weight:400;font-size:20px">${esc(q.t)}</h4><p style="margin:4px 0">${esc(q.d)}</p><div class="bar"><i style="width:${Math.min(100,pr/q.n*100)}%;background:var(--amb)"></i><b>${Math.min(pr,q.n)} / ${q.n}</b></div><p class="fine" style="margin-top:8px">Reward: ${q.r.xp?q.r.xp+' XP · ':''}${q.r.c} Ink Coins${q.r.it?' · '+ITEMS[q.r.it[0]].name+' ×'+q.r.it[1]:''}</p><p><i>Captain Ink: “${esc(q.i)}”</i></p><button class="btn sm alt" data-act="replay">Hear briefing again</button></div>
  <p>Story quests done: <b>${Math.min(P.q,QUESTS.length)} / ${QUESTS.length}</b>${P.bounties?` · Bounties: <b>${P.bounties}</b>`:''}</p></div>
- <div><h3>Field guide</h3><table class="st">${ZONES.map(z=>`<tr><td><b>${z.n}</b><br><span class="fine">${z.safe?'Shop, quests, fast regen. Cubes can’t enter.':z.types.filter((v,i,a)=>a.indexOf(v)===i).map(t=>ET[t].n).join(', ')}</span></td><td>${z.lv}</td></tr>`).join('')}<tr><td><b>The Monolith</b><br><span class="fine">Boss of the Citadel, far north. Respawns 3 min after defeat.</span></td><td>Lv 15</td></tr><tr><td><b>The Tesseract</b><br><span class="fine">Boss of the Folded Expanse, far south.</span></td><td>Lv 22</td></tr><tr><td><b>The Elder Wizard</b><br><span class="fine">Ancient Ruins, far east. Meteors, hexes, blinks.</span></td><td>Lv 35</td></tr><tr><td><b>The Ancient Dragon</b><br><span class="fine">Ancient Ruins, far west. Fire breath and diving slams.</span></td><td>Lv 40</td></tr><tr><td><b>Potions</b><br><span class="fine">Red hurts, green poisons, blue slows, purple blocks all healing. Pink heals cubes!</span></td><td>Hexwood</td></tr><tr><td><b>Golden Cube</b><br><span class="fine">Rare, fast, harmless. Chase it for a fortune.</span></td><td>Event</td></tr></table></div></div>`;
+ <div><h3>Field guide</h3><table class="st">${ZONES.map(z=>`<tr><td><b>${z.n}</b><br><span class="fine">${z.safe?'Shop, quests, fast regen. Cubes can’t enter.':z.inst?'Dungeons and the Ink Pit, through Gatekeeper Quill at camp.':z.types.filter((v,i,a)=>a.indexOf(v)===i).map(t=>ET[t].n).join(', ')}</span></td><td>${z.lv}</td></tr>`).join('')}<tr><td><b>The Monolith</b><br><span class="fine">Boss of the Citadel, far north. Respawns 3 min after defeat.</span></td><td>Lv 15</td></tr><tr><td><b>The Tesseract</b><br><span class="fine">Boss of the Folded Expanse, far south.</span></td><td>Lv 22</td></tr><tr><td><b>The Elder Wizard</b><br><span class="fine">Ancient Ruins, far east. Meteors, hexes, blinks.</span></td><td>Lv 35</td></tr><tr><td><b>The Ancient Dragon</b><br><span class="fine">Ancient Ruins, far west. Fire breath and diving slams.</span></td><td>Lv 40</td></tr><tr><td><b>Potions</b><br><span class="fine">Red hurts, green poisons, blue slows, purple blocks all healing. Pink heals cubes!</span></td><td>Hexwood</td></tr><tr><td><b>Golden Cube</b><br><span class="fine">Rare, fast, harmless. Chase it for a fortune.</span></td><td>Event</td></tr></table></div></div>`;
 }
 function tabShop(){
  const ok=inCamp(),w=P.weapons[P.cur];
@@ -120,9 +120,11 @@ function tabSettings(){
  <label for="s-mus">Music volume</label><input type="range" id="s-mus" min="0" max="1" step="0.05" value="${S.mus}">
  ${window.speechSynthesis&&voices.length?roles.map(([k,n])=>`<label>${n}</label>${vopts(k)}`).join(''):'<span></span><span class="fine">Your browser has no speech voices, so lines appear as subtitles only.</span>'}
  </div><button class="btn sm alt" data-act="testvo">Play a line from each character</button>
+ <h3 style="margin-top:16px">Saves</h3><div class="row" style="flex-wrap:wrap;gap:6px">${acctBox()}</div>
+ <h3 style="margin-top:16px">Graphics</h3><div class="set"><label for="s-gfx">Quality</label><select id="s-gfx">${Object.entries(GFX).map(([k,g])=>`<option value="${k}" ${gfxKey()===k?'selected':''}>${g.n}</option>`).join('')}</select></div><p class="fine">Low is smoothest on older phones. High adds shadows.</p>
  <h3 style="margin-top:16px">Controls</h3><div class="set"><label for="s-sens">Mouse sensitivity</label><input type="range" id="s-sens" min="0.3" max="2.5" step="0.05" value="${S.sens}"><label for="s-inv">Invert look</label><label><input type="checkbox" id="s-inv" ${S.invert?'checked':''}> invert vertical aim</label></div></div>
- <div><h3>Keys</h3><div class="keys"><span><kbd>WASD</kbd> move · hold <kbd>Shift</kbd> sprint</span><span>tap <kbd>Shift</kbd> dodge roll</span><span><kbd>F</kbd> weapon special</span><span><kbd>P</kbd> pets · <kbd>Y</kbd> style</span><span><kbd>G</kbd> goals · <kbd>Enter</kbd> chat</span><span><kbd>Space</kbd> jump</span><span><kbd>Click</kbd> shoot · <kbd>R</kbd> reload</span><span><kbd>1–4</kbd>/wheel switch weapon</span><span><kbd>Q</kbd> potion · <kbd>E</kbd> interact</span><span><kbd>I</kbd> inventory · <kbd>B</kbd> bag</span><span><kbd>C</kbd> stats · <kbd>K</kbd> artifacts</span><span><kbd>J</kbd> quests · <kbd>V</kbd> shop</span><span><kbd>M</kbd> big map · </span><span><kbd>X</kbd> ride · <kbd>N</kbd> clan · <kbd>U</kbd> PvP<kbd>Esc</kbd> pause</span></div>
- <h3 style="margin-top:16px">Multiplayer</h3><p class="fine">${room?(roomConn?`Connected. ${(()=>{try{return room.peers().filter(p=>p.kind==='viewer').length;}catch(e){return others.size+1;}})()} open in this game right now, ${others.size} other player${others.size===1?'':'s'} in the world.`:'Connecting…'):(roomErr?'Multiplayer is not available for this account on this link. Ask the owner to invite you by email from the Share menu.':'Playing solo.')}${window.INK_CONFIG?' Anyone who opens this website joins the same world.':' Players join the same world when they open this page while signed in to Claude and invited to it.'}</p><h3 style="margin-top:16px">Save</h3><p class="fine">${esc(P.name)} saves automatically every few seconds and when you close the page, and keeps all progress through game updates.${cloud&&cloudOk?' Cloud save is on: this hero follows you to your other devices.':''}</p><div class="row"><button class="btn sm" data-act="save">Save now</button><button class="btn sm alt" data-act="reset">${resetArm?'Click again: erase '+esc(P.name)+'?':'Delete this hero'}</button></div></div></div>`;
+ <div><h3>Keys</h3><div class="keys"><span><kbd>WASD</kbd> move · hold <kbd>Shift</kbd> sprint</span><span>tap <kbd>Shift</kbd> dodge roll</span><span><kbd>F</kbd> weapon special</span><span><kbd>P</kbd> pets · <kbd>Y</kbd> style</span><span><kbd>G</kbd> goals · <kbd>Enter</kbd> chat</span><span><kbd>Space</kbd> jump</span><span><kbd>Click</kbd> shoot · <kbd>R</kbd> reload</span><span><kbd>1–4</kbd>/wheel switch weapon</span><span><kbd>Q</kbd> potion · <kbd>E</kbd> interact</span><span><kbd>I</kbd> inventory · <kbd>B</kbd> bag</span><span><kbd>C</kbd> stats · <kbd>K</kbd> artifacts</span><span><kbd>J</kbd> quests · <kbd>V</kbd> shop</span><span><kbd>M</kbd> big map · </span><span><kbd>T</kbd> trade · <kbd>L</kbd> ranks</span><span>Controller: sticks move/aim · RT shoot · LT special · A jump · B dodge · X reload · Y potion · LB/RB weapon · Start menu</span><span><kbd>X</kbd> ride · <kbd>N</kbd> clan · <kbd>U</kbd> PvP<kbd>Esc</kbd> pause</span></div>
+ <h3 style="margin-top:16px">Multiplayer</h3><p class="fine">${room?(roomConn?`Connected. ${(()=>{try{return room.peers().filter(p=>p.kind==='viewer').length;}catch(e){return others.size+1;}})()} open in this game right now, ${others.size} other player${others.size===1?'':'s'} in the world.`:'Connecting…'):(roomErr?'Multiplayer is not available for this account on this link. Ask the owner to invite you by email from the Share menu.':'Playing solo.')}${window.INK_CONFIG?' Anyone who opens this website joins the same world.':' Players join the same world when they open this page while signed in to Claude and invited to it.'}</p><h3 style="margin-top:16px">Save</h3><p class="fine">${esc(P.name)} saves automatically every few seconds and when you close the page, and keeps all progress through game updates.${cloud&&cloudOk?' Cloud save is on: this hero follows you to your other devices.':''}</p><div class="row"><button class="btn sm" data-act="save">Save now</button> <button class="btn sm alt" data-act="tut">Replay tutorial</button><button class="btn sm alt" data-act="reset">${resetArm?'Click again: erase '+esc(P.name)+'?':'Delete this hero'}</button></div></div></div>`;
 }
 let clanColSel=CLAN_COLS[1],clanErr='',leaveArm=false,clanNameV='',clanTagV='';
 function tabClan(){
@@ -154,6 +156,50 @@ function tabClan(){
   ${Object.keys(clans).length?`<h4 style="margin-top:12px">Clans online</h4>${Object.values(clans).sort((a,b)=>b.k-a.k).map(c=>`<div class="clanrow"><span>[${esc(c.t)}] · ${c.n} online</span><span>${c.k} wins</span></div>`).join('')}`:''}`;
  return `<div class="two"><div>${L}</div><div>${R}</div></div>`;
 }
+
+/* ---------- new tabs ---------- */
+function tabClass(){
+ const cards=Object.entries(CLASSES).map(([k,c])=>{const on=P.cls===k;return `<div class="shopitem" style="${on?'background:#fff3c4':''}"><span style="display:inline-block;width:22px;height:22px;border-radius:50%;border:2.5px solid #16161d;background:${c.col}"></span><div class="nm">${esc(c.n)} <span class="fine">· ${c.role}</span><small>${esc(c.d)}</small></div>${on?'<span class="price">Your class</span>':`<button class="btn sm" data-act="cls" data-k="${k}" ${inCamp()?'':'disabled'}>${P.cls?CLASS_COST+' c':'Choose (free)'}</button>`}</div>`;}).join('');
+ return `${inCamp()?'':'<div class="banner">Choose or change your class at Margin Camp.</div>'}<div class="two"><div><h3>Class${P.cls?': '+esc(CLASSES[P.cls].n):''}</h3>${cards}</div><div class="detail"><h4>Playing as a team</h4><p>Classes give a group roles: a <b>Vanguard</b> pulls the cubes, a <b>Medic</b> keeps everyone standing, a <b>Marksman</b> deletes them from afar and a <b>Brawler</b> fights up close.</p><p>Your first class is free. Changing later costs ${CLASS_COST} Ink Coins. Other players can see your class.</p></div></div>`;
+}
+function tabCraft(){
+ const ok=inCamp(),have=k=>countItem(k),need=r=>Object.entries(r.need).map(([k,n])=>`<span style="color:${have(k)>=n?'#2b8a3e':'#c92a2a'}">${n} ${esc(ITEMS[k].short)}</span>`).join(' + ');
+ const rec=RECIPES.map((r,i)=>`<div class="shopitem">${icon({key:r.k})}<div class="nm">${esc(ITEMS[r.k].name)}${r.n>1?' ×'+r.n:''}<small>${need(r)}</small></div><button class="btn sm" data-act="craft" data-i="${i}" ${ok&&canCraft(r)?'':'disabled'}>Craft</button></div>`).join('');
+ const w=P.weapons[P.cur];let mw='';
+ if(w){if(w.up<10)mw=`<p class="fine">Sharpen your ${esc(WEAPONS[w.key].name)} to +10 at Nib's shop first. Past +10, masterwork it here (up to +15).</p>`;
+  else if(w.up>=15)mw=`<p class="fine">${esc(WEAPONS[w.key].name)} +15: a true masterpiece.</p>`;
+  else{const c=masterCost(w);mw=`<div class="shopitem">${icon(w)}<div class="nm">Masterwork ${esc(WEAPONS[w.key].name)} → +${w.up+1}<small><span style="color:${have('sigil')>=c.sigil?'#2b8a3e':'#c92a2a'}">${c.sigil} Sigil</span> + <span style="color:${have('core')>=c.core?'#2b8a3e':'#c92a2a'}">${c.core} Core</span> + ${c.coins} c</small></div><button class="btn sm" data-act="master" ${ok?'':'disabled'}>Upgrade</button></div>`;}}
+ const rides=P.rides.map(k=>{const r=RIDES[k],lv=rideLv(k),c=rideUpCost(k);return `<div class="shopitem"><div class="nm">${esc(r.n)} · Lv ${lv}/3<small>${lv>=3?'Fully upgraded (+18% speed).':`+6% speed · ${c.core} Prism Core + ${c.coins} c`}</small></div><button class="btn sm" data-act="rideup" data-k="${k}" ${ok&&lv<3?'':'disabled'}>Upgrade</button></div>`;}).join('');
+ const mats=['shard','core','gold_bit','sigil','circuit'].map(k=>`${esc(ITEMS[k].short)}: <b>${have(k)}</b>`).join(' · ');
+ return `${ok?'':'<div class="banner">The Workbench is at Margin Camp.</div>'}<p class="fine">Materials: ${mats}. Shards and cores drop from cubes, gold bits from Golden Cubes, sigils from dungeons and world events.</p><div class="two"><div><h3>Recipes</h3>${rec}</div><div><h3>Masterwork weapons</h3>${mw}<h3 style="margin-top:12px">Ride upgrades</h3>${rides}</div></div>`;
+}
+function tabDungeon(){
+ const ok=inCamp();
+ const list=DUNGEONS.map((d,i)=>`<div class="shopitem"><span style="display:inline-block;width:22px;height:22px;border-radius:6px;border:2.5px solid #16161d;background:${d.col}"></span><div class="nm">${esc(d.n)} <span class="fine">· Lv ${d.lvl}+</span><small>3 waves, then ${esc(ET[d.boss].n)} Prime. Reward: ${1+i} Dungeon Sigil${i?'s':''}, a legendary chest and a big XP boost.</small></div><button class="btn sm" data-act="dun" data-i="${i}" ${ok&&P.lvl>=d.lvl?'':'disabled'}>${P.lvl>=d.lvl?'Enter':'Lv '+d.lvl}</button></div>`).join('');
+ const ev=wev&&wev.end>Date.now()?`<div class="qcard"><b>World event: ${esc(EVENTS[wev.k].n)}</b><div>${esc(EVENTS[wev.k].d)}</div><div class="fine">${Math.ceil((wev.end-Date.now())/60000)} min left${wev.goal?` · ${wev.prog} / ${wev.goal}`:''}</div></div>`:'<p class="fine">No world event right now. They start every 25 to 40 minutes: Double XP, Witch Moon, Golden Rush or a Cube Invasion of the camp.</p>';
+ return `${ok?'':'<div class="banner">Talk to Gatekeeper Quill at Margin Camp to enter.</div>'}<div class="two"><div><h3>Dungeons</h3><p class="fine">Everyone standing within 10 m of you comes along (up to 4 is best). Bosses get tougher with more players.</p>${list}</div><div><h3>The Ink Pit</h3><p>A walled PvP arena where everyone fights everyone (clanmates excepted). No coins lost. Wins count for the weekly arena ranking.</p><button class="btn" data-act="pit" ${ok?'':'disabled'}>Enter the Ink Pit</button><p class="fine">Arena wins: ${P.st.arenaW||0} · this week ${P.wk&&P.wk.id===weekId()?P.wk.arena:0}</p><h3 style="margin-top:14px">World events</h3>${ev}</div></div>`;
+}
+function tabTrade(){
+ const near=[...others.entries()].filter(([,o])=>o.inGame&&!o.dead);
+ if(!trade)return `<div class="two"><div><h3>Trade</h3><p>Trade items and Ink Coins with another player. Both of you must be inside Margin Camp. Each side locks its offer, then both press Accept.</p>${near.length?near.map(([peer,o])=>`<div class="clanrow"><span>${esc(o.name)} · Lv ${o.lvl}</span><button class="btn sm" data-act="trstart" data-p="${esc(peer)}" ${inCamp()&&inCampPos(o.st.g.position)?'':'disabled'}>Trade</button></div>`).join(''):'<p class="fine">Nobody else is online right now.</p>'}</div><div class="detail"><h4>Safe trading</h4><p>If either offer changes, both locks are released. Pets can't be traded.</p></div></div>`;
+ const t=trade.theirs,mine=trOffer();
+ const itemRow=x=>`<div class="clanrow"><span>${esc(ITEMS[x[0]].name)}${x[2]?' +'+x[2]:''} ×${x[1]}</span></div>`;
+ const bag=P.bag.map((b,i)=>{const sel=trade.mine.items.find(m=>m[0]===i);return `<button class="btn sm ${sel?'':'alt'}" data-act="tritem" data-i="${i}" ${trade.lock?'disabled':''}>${esc(nm(b))}${b.qty>1?' ×'+b.qty:''}</button>`;}).join(' ');
+ return `<div class="two"><div><h3>Your offer to ${esc(trade.name)}</h3>${mine.it.map(itemRow).join('')||'<p class="fine">Nothing yet. Click items in your bag below.</p>'}
+  <div class="row" style="margin:8px 0"><label>Ink Coins <input id="trcoins" type="number" min="0" max="${P.coins}" value="${trade.mine.c}" ${trade.lock?'disabled':''} style="width:110px"></label></div>
+  <div style="display:flex;flex-wrap:wrap;gap:4px">${bag}</div>
+  <div class="row" style="margin-top:10px"><button class="btn${trade.lock?'':' alt'}" data-act="trlock">${trade.lock?'Locked ✓ (unlock)':'Lock offer'}</button><button class="btn" data-act="trok" ${trade.lock&&t&&t.l?'':'disabled'}>${trade.ok?'Accepted ✓':'Accept trade'}</button><button class="btn alt" data-act="trcancel">Cancel</button></div></div>
+  <div><h3>${esc(trade.name)} offers</h3>${t?(t.it.map(itemRow).join('')||'<p class="fine">No items.</p>')+`<p>Ink Coins: <b>${t.c}</b></p><p class="fine">${t.l?'They locked their offer.':'Not locked yet.'}${t.ok?' They accepted.':''}</p>`:'<p class="fine">Waiting for them to open the trade…</p>'}${trade.done?'<p><b>Trade complete!</b></p>':''}</div></div>`;
+}
+let ranks=null,ranksErr='',ranksAt=0;
+function tabRanks(){
+ if(typeof acctApi!=='function'||!ACCT_BASE)return '<h3>Leaderboards</h3><p>Leaderboards live on the Inkbound website, where heroes can be saved to the cloud.</p>';
+ if(cloudOn===false)return '<h3>Leaderboards</h3><p>Leaderboards switch on together with cloud saves. Coming soon!</p>';
+ if(Date.now()-ranksAt>60000){ranksAt=Date.now();acctApi('GET','/api/leaderboard').then(r=>{ranks=r;ranksErr='';if(panelOpen&&curTab==='ranks')renderPanel();}).catch(e=>{ranksErr=e.message||'offline';if(panelOpen&&curTab==='ranks')renderPanel();});}
+ if(!ranks)return `<h3>Leaderboards</h3><p class="fine">${ranksErr?'Could not reach the game server ('+esc(ranksErr)+'). It may be waking up, try again in a minute.':'Loading…'}</p>`;
+ const board=(title,rows,f)=>`<div><h4>${title}</h4>${(rows||[]).slice(0,10).map((r,i)=>`<div class="clanrow"><span>${i+1}. ${esc(r.name)}</span><span>${f(r)}</span></div>`).join('')||'<p class="fine">No entries yet.</p>'}</div>`;
+ return `<h3>Leaderboards</h3><p class="fine">Heroes saved to the cloud appear here. Weekly boards reset every Monday.</p><div class="two">${board('Highest level',ranks.level,r=>'Lv '+r.lvl)}${board('Boss kills',ranks.bosses,r=>r.bosses)}</div><div class="two">${board('Arena wins this week',ranks.arena,r=>r.n)}${board('Dungeons cleared this week',ranks.dun,r=>r.n)}</div>`;
+}
 function ago(t){const s=(Date.now()-t)/1000;return s<90?'just now':s<5400?Math.round(s/60)+' min ago':s<129600?Math.round(s/3600)+' h ago':Math.round(s/86400)+' days ago';}
 function act(a,ds){
  {const cn=$('#clanname'),ct=$('#clantag');if(cn)clanNameV=cn.value;if(ct)clanTagV=ct.value;}
@@ -180,6 +226,7 @@ function act(a,ds){
   case 'replay':say('captain',curQuest().i,2);break;
   case 'testvo':say('captain',VL.cap_back,2);say('nib',VL.nib_hi1);say('hero',VL.hero_chest);say('margin',VL.mg_gold);say('mono',VL.mono_dare);break;
   case 'save':save();toast('Saved','good');break;
+  case 'tut':P.tut=0;closePanel();return;
   case 'pvp':setPvp(!pvpOn);break;
   case 'buyride':buyRide(ds.k);break;
   case 'useride':if(RIDES[ds.k]&&P.rides.includes(ds.k)){P.ride=ds.k;if(riding)setRideVisual(player.stick,ds.k);toast(`${RIDES[ds.k].n} selected`,'good');}break;
@@ -189,6 +236,17 @@ function act(a,ds){
   case 'clanacc':acceptInvite();break;
   case 'clandec':pendingInvite=null;break;
   case 'claninv':invitePlayer(ds.p);break;
+  case 'cls':chooseClass(ds.k);break;
+  case 'craft':craft(i);break;
+  case 'master':masterwork();break;
+  case 'rideup':upgradeRide(ds.k);break;
+  case 'dun':requestDungeon(i);return;
+  case 'pit':enterPit();return;
+  case 'trstart':startTrade(ds.p);return;
+  case 'tritem':if(trade&&!trade.lock){const k=trade.mine.items.findIndex(m=>m[0]===i);if(k>=0)trade.mine.items.splice(k,1);else if(trade.mine.items.length<6&&P.bag[i])trade.mine.items.push([i,P.bag[i].qty||1]);trade.ok=0;presT=0;}break;
+  case 'trlock':if(trade){const c=$('#trcoins');if(c&&!trade.lock)trade.mine.c=Math.max(0,Math.min(P.coins,Math.round(+c.value||0)));trade.lock=trade.lock?0:1;trade.ok=0;presT=0;}break;
+  case 'trok':if(trade&&trade.lock&&trade.theirs&&trade.theirs.l){trade.ok=1;presT=0;if(trade.theirs.ok)finishTrade();}break;
+  case 'trcancel':cancelTrade();return;
   case 'reset':if(resetArm){deleteHero(heroId);heroId=null;location.reload();return;}resetArm=true;break;
  }
  hbDirty=true;save();renderPanel();
@@ -196,6 +254,7 @@ function act(a,ds){
 $('#panel').addEventListener('click',e=>{const b=e.target.closest('[data-act],[data-tab]');if(!b||b.disabled)return;if(b.dataset.tab){curTab=b.dataset.tab;selBag=-1;selInv=null;dropArm=-1;renderPanel();return;}act(b.dataset.act,b.dataset);});
 $('#panel').addEventListener('input',e=>{const t=e.target;
  if(t.id==='s-vvol')S.vvol=+t.value;if(t.id==='s-sfx'){S.sfx=+t.value;if(master)master.gain.value=S.sfx;}if(t.id==='s-mus')S.mus=+t.value;if(t.id==='s-sens')S.sens=+t.value;
+ if(t.id==='s-gfx'&&GFX[t.value]){S.gfx=t.value;applyGfx();}
  if(t.id==='s-voice'){S.voice=t.checked;if(!S.voice&&window.speechSynthesis)speechSynthesis.cancel();}if(t.id==='s-inv')S.invert=t.checked;
  if(t.dataset.vo){if(t.value)S.vmap[t.dataset.vo]=t.value;else delete S.vmap[t.dataset.vo];loadVoices();say(t.dataset.vo,'How do I sound?',2);}
  save();});
@@ -214,13 +273,16 @@ function hud(){
   $('#spec').innerHTML=`<span class="${c>0?'':'rdy'}">[F] ${SP.n} ${c>0?Math.ceil(c)+'s':'ready'}</span><span class="${dodgeCd>0?'':'rdy'}">[Shift tap] Dodge ${dodgeCd>0?dodgeCd.toFixed(1)+'s':'ready'}</span>`;}
  if(hbDirty){renderHotbar();hbDirty=false;}
  lockHint(wantLock);
- {let h='';for(const k of STK)if(ST[k].t>0)h+=`<span style="background:${STINFO[k].col}">${STINFO[k].n} ${Math.ceil(ST[k].t)}s</span>`;if(potCd>0)h+=`<span style="background:#495057">Potion ${Math.ceil(potCd)}s</span>`;const se=$('#stat');if(se.innerHTML!==h)se.innerHTML=h;}
+ {const wk=$('#wake');const show=started&&typeof ACCT_BASE==='string'&&ACCT_BASE&&!roomConn&&performance.now()-startAt>4000;if(wk.style.display!==(show?'block':'none'))wk.style.display=show?'block':'none';}
+ {let h='';for(const k in STINFO)if(ST[k].t>0)h+=`<span style="background:${STINFO[k].col}">${STINFO[k].n} ${Math.ceil(ST[k].t)}s</span>`;if(potCd>0)h+=`<span style="background:#495057">Potion ${Math.ceil(potCd)}s</span>`;const se=$('#stat');if(se.innerHTML!==h)se.innerHTML=h;}
  const z=zoneAt(player.pos.x,player.pos.z);$('#zone').textContent=`${ZONES[z].n} · ${ZONES[z].lv}`;$('#srv').textContent=room?(!roomConn?'Notebook-1 · connecting…':others.size?`Notebook-1 · ${others.size+1} online · ${isHost?'you host the cubes':'shared battle'}`:'Notebook-1 · just you right now'):(roomErr?'Solo · multiplayer unavailable for this account here':'Solo · share this page to play together');$('#petn').textContent=P.pet?'Pet: '+PETS[P.pet].n:'';
  const q=curQuest(),pr=q.k==='level'?P.lvl:q.k==='arts'?P.arts.filter(Boolean).length:P.qp;
  $('#quest').innerHTML=`<h4>${esc(q.t)}</h4><div>${esc(q.d)}</div><div class="bar"><i style="width:${Math.min(100,pr/q.n*100)}%"></i></div><div class="fine">${Math.min(pr,q.n)} / ${q.n} · J for details</div>`;
  const low=P.hp/D.maxhp;$('#vig').style.boxShadow=`inset 0 0 ${90+hurtFx*60}px ${20+hurtFx*40}px rgba(255,40,70,${Math.max(hurtFx*.5,low<.3?(.3-low)*1.6:0)})`;
- const bb=$('#boss');let BE=null,BC='#5b3fa8';for(const [be,A,col] of [[bossE,ARENA,'#5b3fa8'],[boss2E,ARENA2,'#1098ad'],[NB.elder.e,ARENA3,'#7048e8'],[NB.dragon.e,ARENA4,'#e03131']])if(be&&be.alive&&Math.hypot(player.pos.x-A.x,player.pos.z-A.z)<70){BE=be;BC=col;break;}
- if(BE&&started){bb.style.display='block';bb.querySelector('div').textContent=BE.t.n;bb.querySelector('i').style.width=(BE.hp/BE.maxhp*100)+'%';bb.querySelector('i').style.background=BC;bb.querySelector('b').textContent=`${Math.ceil(BE.hp)} / ${BE.maxhp}${BE.enraged?' · ENRAGED':''}`;}else bb.style.display='none';
+ const bb=$('#boss');let BE=null,BC='#5b3fa8';if(inInst(player.pos))for(const e of enemies)if(e.alive&&e.t.boss&&e.g.position.distanceTo(player.pos)<70){BE=e;BC='#e64980';break;}
+ if(!BE)for(const [be,A,col] of [[bossE,ARENA,'#5b3fa8'],[boss2E,ARENA2,'#1098ad'],[NB.elder.e,ARENA3,'#7048e8'],[NB.dragon.e,ARENA4,'#e03131']])if(be&&be.alive&&Math.hypot(player.pos.x-A.x,player.pos.z-A.z)<70){BE=be;BC=col;break;}
+ if(BE&&started){bb.style.display='block';bb.querySelector('div').textContent=BE.t.n+(BE.prime||(BE.mirror&&inInst(BE.g.position))?' Prime':'');bb.querySelector('i').style.width=(BE.hp/BE.maxhp*100)+'%';bb.querySelector('i').style.background=BC;bb.querySelector('b').textContent=`${Math.ceil(BE.hp)} / ${BE.maxhp}${BE.enraged?' · ENRAGED':''}`;}else bb.style.display='none';
+ {const we=$('#wev');if(wev&&wev.end>Date.now()&&started){const E=EVENTS[wev.k],h=`★ ${E.n} · ${Math.max(0,Math.ceil((wev.end-Date.now())/1000/60))} min${wev.goal?` · ${wev.prog}/${wev.goal}`:''}`;if(we.textContent!==h)we.textContent=h;we.style.display='block';}else we.style.display='none';}
  if(lastZone!==z&&started){lastZone=z;toast(`${ZONES[z].n} · ${ZONES[z].lv}`,'big');seenZones.add(z);}
 }
 let lastZone=0;const seenZones=new Set([0]);
@@ -269,9 +331,9 @@ addEventListener('mousemove',e=>{if(!started||panelOpen)return;if(locked)look(e.
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('wheel',e=>{if(started&&!panelOpen)cycleWeapon(e.deltaY>0?1:-1);},{passive:true});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;mouseDown=false;});
-const TABKEY={p:'pets',i:'inv',b:'bag',y:'style',c:'stats',k:'arts',j:'quests',g:'goals',v:'shop',o:'settings',n:'clan'};let shiftT=0;
+const TABKEY={p:'pets',i:'inv',b:'bag',y:'style',c:'stats',k:'arts',j:'quests',g:'goals',v:'shop',o:'settings',n:'clan',t:'trade',l:'ranks'};let shiftT=0;
 addEventListener('keydown',e=>{
- if(e.target.tagName==='INPUT'&&e.target.type==='text')return;if(!started)return;
+ if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'||e.target.tagName==='SELECT')return;if(!started)return;
  const k=e.key.toLowerCase();
  if(k==='enter'&&!panelOpen&&!pauseVis){e.preventDefault();openChat();return;}
  if(k==='tab'){e.preventDefault();togglePanel('inv');return;}
@@ -309,8 +371,8 @@ if(isTouch){
 }
 let nearI=null;
 function findInteract(){nearI=null;let bd=99;const p=player.pos;for(const c of chests){if(c.open)continue;const d=Math.hypot(c.pos.x-p.x,c.pos.z-p.z);if(d<3.4&&d<bd){bd=d;nearI={kind:'chest',c};}}for(const n of npcs){const d=Math.hypot(n.pos.x-p.x,n.pos.z-p.z);if(d<4.5&&d<bd){bd=d;nearI={kind:n.kind};}}
- const pr=$('#prompt');if(nearI&&!panelOpen&&!dead&&started){const key=isTouch?'USE':'[E]';pr.textContent=nearI.kind==='chest'?`${key} Open ${TIERN[nearI.c.tier]} Chest`:nearI.kind==='shop'?`${key} Trade with Quartermaster Nib`:`${key} Talk to Captain Ink`;pr.style.display='block';}else pr.style.display='none';}
-function interact(){if(!nearI||dead)return;if(nearI.kind==='chest')openChest(nearI.c);else if(nearI.kind==='shop'){openPanel('shop');say('nib',pick(NIB_HI),2);}else{openPanel('quests');say('captain',curQuest().i,2);}}
+ const pr=$('#prompt');if(nearI&&!panelOpen&&!dead&&started){const key=isTouch?'USE':'[E]';pr.textContent=nearI.kind==='chest'?`${key} Open ${TIERN[nearI.c.tier]} Chest`:nearI.kind==='shop'?`${key} Trade with Quartermaster Nib`:nearI.kind==='gate'?`${key} Dungeons & the Ink Pit`:`${key} Talk to Captain Ink`;pr.style.display='block';}else pr.style.display='none';}
+function interact(){if(!nearI||dead)return;if(nearI.kind==='chest')openChest(nearI.c);else if(nearI.kind==='shop'){openPanel('shop');say('nib',pick(NIB_HI),2);}else if(nearI.kind==='gate'){openPanel('dungeon');say('gate',VL.gate_hi,2);}else{openPanel('quests');say('captain',curQuest().i,2);}}
 
 
 /* ---- phones: scale controls and HUD to the screen, ask for landscape ---- */

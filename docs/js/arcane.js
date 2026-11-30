@@ -4,20 +4,22 @@
    new cube decorations, and the two ancient bosses: The Elder Wizard and The Ancient Dragon. */
 
 /* ---------- status effects on me ---------- */
-const ST={poison:{t:0,dps:0},hex:{t:0,dps:0},slow:{t:0,dps:0},burn:{t:0,dps:0}};
+const ST={poison:{t:0,dps:0},hex:{t:0,dps:0},slow:{t:0,dps:0},burn:{t:0,dps:0},fireproof:{t:0},ward:{t:0}}; // last two: immunities from brews
 const STK=['poison','hex','slow','burn'];
-const STINFO={poison:{n:'Poisoned',col:'#2f9e44'},hex:{n:'Heal block',col:'#9c36b5'},slow:{n:'Slowed',col:'#4c6ef5'},burn:{n:'Burning',col:'#e8590c'}};
+const STINFO={poison:{n:'Poisoned',col:'#2f9e44'},hex:{n:'Heal block',col:'#9c36b5'},slow:{n:'Slowed',col:'#4c6ef5'},burn:{n:'Burning',col:'#e8590c'},fireproof:{n:'Fireproof',col:'#f08c00'},ward:{n:'Warded',col:'#7048e8'}};
 const hexed=()=>ST.hex.t>0;
 const slowMul=()=>ST.slow.t>0?.62:1;
 function addStatus(k,dur,dps){
  const s=ST[k];if(!s||!started||dead)return;
+ if(k==='burn'&&ST.fireproof.t>0)return;if((k==='poison'||k==='slow'||k==='hex')&&ST.ward.t>0)return;
  dur=clamp(+dur||0,0,10);dps=clamp(+dps||0,0,D.maxhp*.05); // never more than 5% max HP a second
  if(dur<=0)return;const fresh=s.t<=0;s.t=Math.max(s.t,dur);s.dps=fresh?dps:Math.max(s.dps,dps);
  if(fresh){if(k==='hex')toast('Hexed! Healing is blocked for a few seconds.','bad');}
 }
 let stFxT=0;
 function updStatus(dt){
- if(dead||!started){for(const k of STK){ST[k].t=0;ST[k].dps=0;}return;}
+ if(dead||!started){for(const k in ST){ST[k].t=0;ST[k].dps=0;}return;}
+ for(const k of ['fireproof','ward'])if(ST[k].t>0)ST[k].t-=dt;
  for(const k of STK){const s=ST[k];if(s.t<=0)continue;s.t-=dt;
   if(s.dps>0){const d=s.dps*dt;if(k==='poison')P.hp=Math.max(1,P.hp-d); // poison can't finish you off
    else if(k==='burn'){P.hp-=d;lastHurt=0;if(P.hp<=0){P.hp=0;die({type:'dragon'});return;}}}
@@ -51,14 +53,14 @@ function throwPotion(o,tgt,kind,dmg,src,vis){
 /* a friend's copy of the host's potion: same arc, no effect (the host applies effects) */
 function mirrorPotion(a){
  const p=pots.find(p=>!p.on);if(!p)return;const kind=POTK[a[7]];if(!kind)return;
- p.g.position.set(numv(a[1],-9e3,9e3)/10,numv(a[2],-999,999)/10,numv(a[3],-9e3,9e3)/10);if(distToPlayer(p.g.position)>90)return;
+ p.g.position.set(numv(a[1],-4e4,4e4)/10,numv(a[2],-999,999)/10,numv(a[3],-4e4,4e4)/10);if(distToPlayer(p.g.position)>90)return;
  p.v.set(numv(a[4],-999,999)/10,numv(a[5],-999,999)/10,numv(a[6],-999,999)/10);p.on=true;p.g.visible=true;p.life=2.4;p.kind=kind;p.dmg=0;p.src=null;p.vis=true;
  const c=POTC[kind];p.m.color.set(c);p.m.emissive.set(c).multiplyScalar(.25);
 }
 function potSplash(q,p){
  const col=POTC[p.kind],gp=new V3(q.x,gy(q.x,q.z),q.z);
  ring(gp,p.kind==='mend'?5:3.6,col,.55);burst(q,col,16,6,.18);burst(q,'#e7f5ff',6,5,.1);splat(q.x,q.z,3.2,col);
- if(distToPlayer(q)<45){tone(1500,.1,'triangle',.05,.5);noise(.14,.12,3200,1.2);}
+ if(distToPlayer(q)<45)SFX.smash();
  if(p.vis)return;
  if(p.kind==='mend'){for(const e of enemies)if(e.alive&&!e.t.boss&&e.g.position.distanceTo(gp)<5){e.hp=Math.min(e.maxhp,e.hp+e.maxhp*.22);burst(enemyCenter(e),'#ff8cc6',6,3,.15);}return;}
  const hit=ent=>{if(!alive(ent))return;const dx=ent.pos.x-q.x,dz=ent.pos.z-q.z,dy=ent.pos.y-q.y;if(dx*dx+dz*dz>3.6*3.6||Math.abs(dy)>4)return;
@@ -97,6 +99,7 @@ function decorate(e){
  if(d==='drake'||d==='dragon'){add(G.cube,e.mat,0,.08,.72,.55,.42,.6);for(const s of [-1,1]){const h=add(DG.horn,mat('#f1f3f5'),s*.18,.4,.62);h.rotation.x=-.5;}const t=add(G.cube,e.mat,0,-.1,-.85,.25,.25,.8);t.rotation.x=.25;
   add(G.plane,slitM,.14,.16,1.025,.12,.08,1);add(G.plane,slitM,-.14,.16,1.025,.12,.08,1);
   if(d==='dragon')for(let i=0;i<4;i++)add(DG.spike,mat('#ffd43b'),0,.55,.3-i*.25);}
+ decorateFuture(e);
  if(d==='wizard'){add(DG.brim,mat('#3b2a6b'),0,.53,0,1.1,1,1.1);const h=add(DG.tall,mat('#5f3dc4',{emissive:'#1b0f3d'}),0,1.3,0);h.rotation.z=-.15;
   add(G.cube,mat('#f8f9fa'),0,-.18,.52,.55,.5,.08);const st=new THREE.Group();st.position.set(.8,0,.2);c.add(st);
   const sf=new THREE.Mesh(DG.staff,mat('#8d6748'));st.add(sf);const orb=new THREE.Mesh(DG.orb,new THREE.MeshBasicMaterial({color:'#b197fc'}));orb.position.y=1.15;st.add(orb);e.spin=orb;}
@@ -109,7 +112,7 @@ const NB={
 };
 function spawnNB(k){
  const b=NB[k],e=spawnEnemy(k,b.A.x,b.A.z,b.lvl,-2);b.e=e;
- Object.assign(e,{awake:false,enraged:false,boltT:2,metT:6,hexT:9,blinkT:10,sumT:16,breathT:5,breathOn:0,fireT:3,diveT:11,ang:0,alt:9,mets:[]});
+ Object.assign(e,{awake:false,enraged:false,boltT:2,metT:6,hexT:9,blinkT:10,sumT:16,breathT:5,breathOn:0,fireT:3,diveT:11,ang:0,alt:9,mets:[],misT:4,sweepT:7,sweepOn:0,sweepA:0,stompT:10});
  return e;
 }
 function nbOf(e){for(const k in NB)if(NB[k].e===e)return NB[k];return null;}
@@ -126,14 +129,14 @@ function meteorTick(e,dt){
  e.mets=e.mets.filter(m=>m.t>0);
 }
 function updElder(e,dt){
- const p=e.g.position,c=e.cube,s=e.t.s,A=ARENA3;
+ const p=e.g.position,c=e.cube,s=e.t.s,A=e.arena||ARENA3;
  c.position.y=s/2+1.6+Math.sin(e.anim*1.4)*.5;if(e.spin)e.spin.rotation.y+=dt*3;
  bossTarget(e,p,dt,46);meteorTick(e,dt);
  if(!e.target)return bossIdle(e,dt);
  if(!e.awake){e.awake=true;bossLine('elder_dare','elder',2);}
  const tp=e.target.pos,ang=Math.atan2(tp.z-p.z,tp.x-p.x);c.rotation.y=lerpAngle(c.rotation.y,Math.atan2(tp.x-p.x,tp.z-p.z),Math.min(1,dt*4));
  const k=e.enraged?.65:1;e.boltT-=dt;e.metT-=dt;e.hexT-=dt;e.blinkT-=dt;e.sumT-=dt;
- if(e.boltT<=0){e.boltT=1.5*k;shootRing(p.x,tp.y+1.2,p.z,e.enraged?7:5,ang,21,e.dmg*.55,'#9c36b5',.9,e);}
+ if(e.boltT<=0){e.boltT=1.5*k;if(distToPlayer(p)<50)SFX.spell();shootRing(p.x,tp.y+1.2,p.z,e.enraged?7:5,ang,21,e.dmg*.55,'#9c36b5',.9,e);}
  if(e.metT<=0){e.metT=8*k;const n=e.enraged?6:4;for(let i=0;i<n;i++){const a=rand(0,TAU),r=i===0?0:rand(2,9),x=tp.x+Math.cos(a)*r,z=tp.z+Math.sin(a)*r;e.mets.push({x,z,t:1.3,dmg:e.dmg*1.1});
    ring(new V3(x,0,z),4.2,'#e03131',1.3);if(netActive())netEv(['w',Math.round(x*10),Math.round(z*10),42]);
    shootE(new V3(x,gy(x,z)+27,z),new V3(0,-20,0),0,'#fd7e14',null,true);}}
@@ -142,16 +145,16 @@ function updElder(e,dt){
  if(e.blinkT<=0){e.blinkT=11*k;ring(p,6,'#b197fc',.6);burst(enemyCenter(e),'#b197fc',18,10,.3);if(netActive())netEv(['w',Math.round(p.x*10),Math.round(p.z*10),60]);
   let nx=A.x,nz=A.z;for(let i=0;i<8;i++){nx=A.x+rand(-15,15);nz=A.z+rand(-15,15);if(Math.hypot(nx-tp.x,nz-tp.z)>9)break;}
   p.set(nx,gy(nx,nz),nz);ring(p,6,'#b197fc',.6);if(netActive())netEv(['w',Math.round(nx*10),Math.round(nz*10),60]);if(Math.random()<.4&&distToPlayer(p)<70)bossLine('elder_blink','elder',1);}
- if(e.sumT<=0){e.sumT=20*k;for(let i=0;i<2;i++){const a=rand(0,TAU),n=spawnEnemy(i?'sage':'runeguard',p.x+Math.cos(a)*9,p.z+Math.sin(a)*9,33,-1);n.home.copy(A);n.target=e.target;}}
+ if(e.sumT<=0){e.sumT=20*k;for(let i=0;i<2;i++){const a=rand(0,TAU),n=spawnEnemy(i?'sage':'runeguard',p.x+Math.cos(a)*9,p.z+Math.sin(a)*9,33,-1);n.home.copy(A);n.target=e.target;dunTag(n,e);}}
  if(!e.enraged&&e.hp<e.maxhp*.5){e.enraged=true;e.mat.color.set('#9c36b5');bossLine('elder_rage','elder',2);}
 }
 function updDragon(e,dt){
- const p=e.g.position,c=e.cube,s=e.t.s,A=ARENA4;flap(e);
+ const p=e.g.position,c=e.cube,s=e.t.s,A=e.arena||ARENA4;flap(e);
  bossTarget(e,p,dt,50);
  const want=e.dive>0?1.2:e.breathOn>0?3:9;e.alt+=(want-e.alt)*Math.min(1,dt*(e.dive>0?3:1.2));
  c.position.y=s/2+e.alt+Math.sin(e.anim*1.6)*.4;
  if(!e.target){const dx=A.x-p.x,dz=A.z-p.z,d=Math.hypot(dx,dz);if(d>1){const st=Math.min(d,6*dt);p.x+=dx/d*st;p.z+=dz/d*st;}p.y=gy(p.x,p.z);c.rotation.y+=dt*.3;return bossIdle(e,dt);}
- if(!e.awake){e.awake=true;bossLine('dragon_dare','dragon',2);}
+ if(!e.awake){e.awake=true;bossLine('dragon_dare','dragon',2);if(distToPlayer(p)<70)SFX.roar();}
  const tp=e.target.pos,k=e.enraged?.65:1;
  if(e.dive>0){ // diving slam onto a marked spot
   e.dive-=dt;const dx=e.dvx-p.x,dz=e.dvz-p.z,d=Math.hypot(dx,dz);if(d>.5){const st=Math.min(d,30*dt);p.x+=dx/d*st;p.z+=dz/d*st;}
@@ -165,8 +168,8 @@ function updDragon(e,dt){
  else if(e.breathT<=0&&e.dive<=0){e.breathT=7*k;e.breathOn=1.8;if(distToPlayer(p)<60)noise(1.6,.18,500,.5);}
  if(e.fireT<=0&&e.breathOn<=0&&e.dive<=0){e.fireT=4.5*k;const o=enemyCenter(e);for(let i=0;i<(e.enraged?3:2);i++)throwPotion(o,new V3(tp.x+rand(-2.5,2.5),tp.y,tp.z+rand(-2.5,2.5)),'fire',e.dmg,e);
   if(e.enraged)shootRing(p.x,p.y+1.2,p.z,18,e.anim,13,e.dmg*.45,'#fd7e14',TAU,e);}
- if(e.diveT<=0&&e.breathOn<=0){e.diveT=12*k;e.dive=1.4;e.dvx=tp.x;e.dvz=tp.z;ring(new V3(tp.x,0,tp.z),7.5,'#e03131',1.4);if(netActive())netEv(['w',Math.round(tp.x*10),Math.round(tp.z*10),75]);}
- if(e.sumT<=0){e.sumT=22*k;for(let i=0;i<2;i++){const a=rand(0,TAU),n=spawnEnemy('drake',p.x+Math.cos(a)*10,p.z+Math.sin(a)*10,38,-1);n.home.copy(A);n.target=e.target;}}
+ if(e.diveT<=0&&e.breathOn<=0){e.diveT=12*k;if(distToPlayer(p)<70)SFX.roar();e.dive=1.4;e.dvx=tp.x;e.dvz=tp.z;ring(new V3(tp.x,0,tp.z),7.5,'#e03131',1.4);if(netActive())netEv(['w',Math.round(tp.x*10),Math.round(tp.z*10),75]);}
+ if(e.sumT<=0){e.sumT=22*k;for(let i=0;i<2;i++){const a=rand(0,TAU),n=spawnEnemy('drake',p.x+Math.cos(a)*10,p.z+Math.sin(a)*10,38,-1);n.home.copy(A);n.target=e.target;dunTag(n,e);}}
  if(!e.enraged&&e.hp<e.maxhp*.5){e.enraged=true;e.mat.color.set('#a61e4d');bossLine('dragon_rage','dragon',2);}
 }
 function nbDown(type,pos,credit){
@@ -179,4 +182,5 @@ function nbDown(type,pos,credit){
 function nbTick(dt){
  for(const k in NB){const b=NB[k];if(b.e)continue;b.t-=dt;if(b.t<=0){spawnNB(k);if(started)toast(`${ET[k].n} has returned to ${b.where}.`,'rare');}}
 }
-function nbMusic(){for(const k in NB){const b=NB[k],e=b.e;if(e&&(e.awake||e.mirror)&&Math.hypot(player.pos.x-b.A.x,player.pos.z-b.A.z)<55)return k==='elder'?'boss3':'boss4';}return null;}
+function nbMusic(){for(const k in NB){const b=NB[k],e=b.e;if(e&&(e.awake||e.mirror)&&Math.hypot(player.pos.x-b.A.x,player.pos.z-b.A.z)<55)return NB_MUSIC[k];}return null;}
+function dunTag(n,e){if(e.dun!=null){n.dun=e.dun;n.zone=-4;}}

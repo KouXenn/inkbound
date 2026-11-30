@@ -27,8 +27,10 @@ const VO={
  margin:{n:'The Margin',p:.85,r:.92,want:/serena|tessa|fiona|sonia|natasha|google uk english female/i},
  mono:{n:'The Monolith',p:.1,r:.72,want:/fred|ralph|bruce|daniel|\bmale\b/i},
  tess:{n:'The Tesseract',p:.35,r:.82,want:/zira|hazel|susan|catherine|female/i},
- elder:{n:'The Elder Wizard',p:.6,r:.85,quiet:true,want:/daniel|george|\bmale\b/i},
- dragon:{n:'The Ancient Dragon',p:.1,r:.7,quiet:true,want:/fred|ralph|\bmale\b/i}
+ elder:{n:'The Elder Wizard',p:.6,r:.85,want:/daniel|george|\bmale\b/i},
+ dragon:{n:'The Ancient Dragon',p:.1,r:.7,want:/fred|ralph|\bmale\b/i},
+ mecha:{n:'The Mecha Cube',p:.3,r:.8,want:/fred|\bmale\b/i},
+ gate:{n:'Gatekeeper Quill',p:1.2,r:1,want:/zira|female/i}
 };
 let voices=[];
 function loadVoices(){
@@ -50,6 +52,7 @@ function playClip(id,who,text,prio){
  const pr=a.play();if(pr&&pr.catch)pr.catch(()=>{});return true;
 }
 function say(who,text,prio=1){
+ if(!text||!VO[who])return;
  const v=VO[who];const name=v.n||P.name;
  const sb=$('#sub');sb.innerHTML=`<span>${esc(name)}:</span>${esc(text)}`;sb.style.display='block';subT=Math.max(2.6,text.length*.07);
  chat(name,text,'vo');
@@ -85,7 +88,10 @@ const TRACKS={
  hexwood:{bpm:92,root:55,sc:'dor',prog:[0,3,5,2],arp:[0,2,1,3,1,2,0,1],lw:'triangle',lv:.04,dr:1},
  ancient:{bpm:88,root:52,sc:'min',prog:[0,5,3,6],arp:[0,1,3,2,0,2,1,3],lw:'sine',lv:.055,dr:1},
  boss3:{bpm:156,root:55,sc:'dor',prog:[0,5,3,4],arp:[0,2,3,1,2,3,1,0],lw:'sawtooth',lv:.022,dr:2},
- boss4:{bpm:170,root:52,sc:'min',prog:[0,6,0,5],arp:[0,1,0,3,0,2,0,3],lw:'sawtooth',lv:.026,dr:2}
+ boss4:{bpm:170,root:52,sc:'min',prog:[0,6,0,5],arp:[0,1,0,3,0,2,0,3],lw:'sawtooth',lv:.026,dr:2},
+ neon:{bpm:124,root:57,sc:'min',prog:[0,5,2,6],arp:[0,2,3,2,1,2,3,0],lw:'square',lv:.026,dr:1},
+ boss5:{bpm:174,root:57,sc:'min',prog:[0,0,6,5],arp:[0,3,1,3,0,3,2,3],lw:'square',lv:.026,dr:2},
+ dungeon:{bpm:140,root:53,sc:'dor',prog:[0,6,5,6],arp:[0,2,1,3,2,1,3,0],lw:'sawtooth',lv:.022,dr:2}
 };
 let musTrack=null,musWant='camp',musNextT=0,musStep=0;
 const mf=n=>440*Math.pow(2,(n-69)/12);

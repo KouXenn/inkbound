@@ -86,7 +86,7 @@ function pvpSplash(pos,dmg,rad){
 }
 function pvpDefeated(src){kbSeq++;kbBuf.push({t:performance.now(),a:[kbSeq,short(src.pvp)]});presT=0;P.st.pvpd=(P.st.pvpd||0)+1;}
 function pvpWin(o){
- P.st.pvpk=(P.st.pvpk||0)+1;goalEvent&&goalEvent('pvp');
+ P.st.pvpk=(P.st.pvpk||0)+1;goalEvent&&goalEvent('pvp');if(inPit(player.pos)){P.st.arenaW=(P.st.arenaW||0)+1;wkAdd('arena');}
  const now=Date.now(),last=lastReward.get(o.name)||0,fair=o.lvl>=P.lvl-8;
  if(now-last>PVP_REWARD_CD&&fair){lastReward.set(o.name,now);const c=20+o.lvl*6;P.coins+=c;gainXP(30+o.lvl*10);toast(`You defeated ${o.name}! +${c} Ink Coins`,'big');if(P.clan&&o.clan&&o.clan.id!==P.clan.id)P.st.clanpts=(P.st.clanpts||0)+1;}
  else toast(`You defeated ${o.name}! (no reward: ${fair?'same player again too soon':'much lower level'})`);

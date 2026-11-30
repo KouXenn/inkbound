@@ -28,18 +28,18 @@ function upPeer(p){
  const s=p.presence;if(!s||typeof s!=='object'||typeof s.x!=='number'||typeof p.peer!=='string'||p.peer.length>200)return;
  let o=others.get(p.peer);if(!o&&others.size>=40)return;/* ignore floods of fake players */const name=safeTxt(s.n,16)||'Stickman',lvl=Math.round(numv(s.l,1,99))||1;
  const col=safeCol(s.c),hat=['none','cap','cone','beanie','crown','tophat','horns'].includes(s.h)?s.h:'none';
- if(!o){o={st:null,tp:new V3(numv(s.x),numv(s.y,-30,60),numv(s.z)),yaw:numv(s.yaw,-1e4,1e4),pitch:0,w:null,pet:null,petKey:'',shot:numv(s.sh,0,1e9),ci:s.ci,name,lvl,col,hat,lbl:null,lastHq:maxSeq(s.hq),ent:{remote:true,peer:p.peer,pos:null,dead:false}};
+ if(!o){o={st:null,tp:new V3(numv(s.x,-3e3,3e3),numv(s.y,-30,60),numv(s.z,-3e3,3e3)),yaw:numv(s.yaw,-1e4,1e4),pitch:0,w:null,pet:null,petKey:'',shot:numv(s.sh,0,1e9),ci:s.ci,name,lvl,col,hat,lbl:null,lastHq:maxSeq(s.hq),ent:{remote:true,peer:p.peer,pos:null,dead:false}};
   o.st=makeStick(col,hat);o.st.g.position.copy(o.tp);o.ent.pos=o.st.g.position;peerLabel(o);others.set(p.peer,o);if(started)chat('',`${name} joined the Notebook`,'sys');}
  if(o.col!==col||o.hat!==hat){o.col=col;o.hat=hat;buildPeerStick(o);}
  if(o.name!==name||o.lvl!==lvl){o.name=name;o.lvl=lvl;peerLabel(o);}
- o.tp.set(numv(s.x),numv(s.y,-30,60),numv(s.z));o.tyaw=numv(s.yaw,-1e4,1e4);o.pitch=numv(s.pi,-1.5,1.5);o.dead=!!s.d;o.inGame=s.g===1;o.trail=TRAILCOL[s.tr]?s.tr:'none';o.ent.dead=o.dead||!o.inGame;
+ o.tp.set(numv(s.x,-3e3,3e3),numv(s.y,-30,60),numv(s.z,-3e3,3e3));o.tyaw=numv(s.yaw,-1e4,1e4);o.pitch=numv(s.pi,-1.5,1.5);o.dead=!!s.d;o.inGame=s.g===1;o.trail=TRAILCOL[s.tr]?s.tr:'none';o.ent.dead=o.dead||!o.inGame;
  const w=WEAPONS[s.w]?s.w:'pencil';if(o.w!==w){o.w=w;setGun(o.st,w);}
  const pk=PETS[s.pet]?s.pet:'';if(o.petKey!==pk){o.petKey=pk;disposePet(o.pet);o.pet=pk?makePet(pk):null;if(o.pet)o.pet.g.position.copy(o.tp);}
  const sh=numv(s.sh,0,1e9);if(sh>o.shot){o.fire=Math.min(3,sh-o.shot);o.shot=sh;}
  if(s.ci!==o.ci){o.ci=s.ci;const t=safeTxt(s.ct,120);const now=performance.now();if(t&&started&&!(o.lastChatAt&&now-o.lastChatAt<800)){o.lastChatAt=now;chat(name,t,'pl');}}
  o.rawPres=s;o.ver=typeof s.v==='string'&&/^[0-9.]{1,8}$/.test(s.v)?s.v:'0';
  if(!newerTold&&verCmp(o.ver,GAME_VER)>0){newerTold=true;toast('A newer version of Inkbound is out! Refresh the page to update.','legendary');chat('','A newer version of Inkbound is out. Refresh the page (your hero is saved) to get it.','sys');}const rd=RIDES[s.rd]?s.rd:'';if(rd!==(o.rd||'')){o.rd=rd;setRideVisual(o.st,rd);}
- socialPeer(o,s,p.peer);
+ socialPeer(o,s,p.peer);coopPeer(o,s,p.peer);
  // host: apply this player's hits to my cubes
  if(isHost&&Array.isArray(s.hq)){for(const h of s.hq.slice(0,64)){if(!Array.isArray(h))continue;const seq=numv(h[0],0,1e12);if(seq<=o.lastHq)continue;o.lastHq=Math.max(o.lastHq,seq);
    const now=performance.now();if(!o.hqW||now-o.hqW>1000){o.hqW=now;o.hqN=0;}if(++o.hqN>120)continue; // at most 120 hit reports a second from one player
@@ -71,36 +71,37 @@ function worldState(){
   if(f&4)row.push(Math.round(e.aimAt.x*10),Math.round(e.aimAt.y*10),Math.round(e.aimAt.z*10));
   let dm=1e9;for(const q of near)dm=Math.min(dm,Math.abs(q.x-p.x)+Math.abs(q.z-p.z));row._d=e.t.boss?-1:dm;en.push(row);}
  const now=performance.now();while(evBuf.length&&now-evBuf[0][1]>1400)evBuf.shift();
- return {s:evSeq,en,ev:evBuf.map(x=>[x[0]].concat(x[2]))};
+ const we=evPres();const out={s:evSeq,en,ev:evBuf.map(x=>[x[0]].concat(x[2]))};if(we)out.we=we;return out;
 }
 /* ---------- client: mirror ---------- */
 function applyWorld(w){
- const ev=Array.isArray(w.ev)?w.ev:[];
+ const ev=Array.isArray(w.ev)?w.ev:[];evFromHost(w.we);
  if(lastEv<0)lastEv=maxSeq(ev);
  for(const a of ev){if(!Array.isArray(a))continue;const seq=numv(a[0],0,1e12);if(seq<=lastEv)continue;lastEv=seq;try{applyEv(a.slice(1));}catch(err){}}
  const seen=new Set();
  if(Array.isArray(w.en))for(const r of w.en){if(!Array.isArray(r))continue;const id=numv(r[0],0,1e12),type=ETK[r[1]];if(!type)continue;seen.add(id);
   let e=enemies.find(e=>e.id===id);
-  if(!e||!e.alive){const x=numv(r[3],-9e3,9e3)/10,z=numv(r[4],-9e3,9e3)/10;e=spawnEnemy(type,x,z,Math.round(numv(r[2],1,99)),-3,id);e.mirror=true;e.tx=x;e.tz=z;if(type==='monolith')bossE=e;if(type==='tesseract')boss2E=e;if(NB[type])NB[type].e=e;}
-  e.tx=numv(r[3],-9e3,9e3)/10;e.tz=numv(r[4],-9e3,9e3)/10;e.tcy=numv(r[5],-999,999)/10;e.try=numv(r[6],-1e6,1e6)/100;{const hh=Math.max(1,numv(r[7],0,1000)/1000*e.maxhp);e.hp=performance.now()-(e.myHitAt||0)<800?Math.min(e.hp,hh):hh;} /* keep my own fresh hits on screen until the host confirms them */const f=numv(r[8],0,7);
+  if(!e||!e.alive){const x=numv(r[3],-4e4,4e4)/10,z=numv(r[4],-4e4,4e4)/10;e=spawnEnemy(type,x,z,Math.round(numv(r[2],1,99)),-3,id);e.mirror=true;e.tx=x;e.tz=z;if(!inInst({x})){if(type==='monolith')bossE=e;if(type==='tesseract')boss2E=e;if(NB[type])NB[type].e=e;}}
+  e.tx=numv(r[3],-4e4,4e4)/10;e.tz=numv(r[4],-4e4,4e4)/10;e.tcy=numv(r[5],-999,999)/10;e.try=numv(r[6],-1e6,1e6)/100;{const hh=Math.max(1,numv(r[7],0,1000)/1000*e.maxhp);e.hp=performance.now()-(e.myHitAt||0)<800?Math.min(e.hp,hh):hh;} /* keep my own fresh hits on screen until the host confirms them */const f=numv(r[8],0,7);
   e.shieldT=f&1?.3:0;if((f&2)&&!e.enraged){e.enraged=true;if(e.type==='monolith')e.mat.color.set('#4a1f6d');if(e.inner)e.inner.material.color.set('#e03131');}
-  e.aimT=f&4?.2:0;if(f&4)e.aimAt.set(numv(r[9],-9e3,9e3)/10,numv(r[10],-9e3,9e3)/10,numv(r[11],-9e3,9e3)/10);e.lastSeen=performance.now();}
+  e.aimT=f&4?.2:0;if(f&4)e.aimAt.set(numv(r[9],-4e4,4e4)/10,numv(r[10],-4e4,4e4)/10,numv(r[11],-4e4,4e4)/10);e.lastSeen=performance.now();}
  for(const e of enemies)if(e.alive&&e.mirror&&!seen.has(e.id)&&performance.now()-(e.lastSeen||0)>700){if(e===bossE)bossE=null;if(e===boss2E)boss2E=null;{const nb=nbOf(e);if(nb)nb.e=null;}removeEnemy(e);}
  enemies=enemies.filter(e=>e.alive);
 }
 let hostDmgW=0,hostDmgB=0;
 function applyEv(a){
  const k=a[0];
- if(k==='k'){const id=a[1],type=ETK[a[2]];if(!type)return;const gp=new V3(numv(a[4],-9e3,9e3)/10,0,numv(a[5],-9e3,9e3)/10);gp.y=gy(gp.x,gp.z);
+ if(k==='k'){const id=a[1],type=ETK[a[2]];if(!type)return;const gp=new V3(numv(a[4],-4e4,4e4)/10,0,numv(a[5],-4e4,4e4)/10);gp.y=gy(gp.x,gp.z);
   const e=enemies.find(e=>e.id===id&&e.alive);const c=e?enemyCenter(e):gp.clone().setY(gp.y+1);deathFx(type,c,gp);
-  if(NB[type])nbDown(type,gp,myTags.has(id));else if(ET[type].boss)bossDown(type,gp,myTags.has(id));
+  if(inInst(gp)){}else if(NB[type])nbDown(type,gp,myTags.has(id));else if(ET[type].boss)bossDown(type,gp,myTags.has(id));
   if(myTags.has(id)){rewardKill(type,Math.round(numv(a[3],1,99)),numv(a[6],-9,9),c);myTags.delete(id);}
   if(e){if(e===bossE)bossE=null;if(e===boss2E)boss2E=null;{const nb=nbOf(e);if(nb)nb.e=null;}removeEnemy(e);}}
  else if(k==='d'){if(myPeer&&a[1]===myPeer.slice(0,8)){const type=ETK[a[3]];if(!type)return;const now=performance.now();if(!hostDmgW||now-hostDmgW>1000){hostDmgW=now;hostDmgB=0;}const dmg=Math.min(600,numv(a[2],0,99999));if(hostDmgB+dmg>Math.max(400,D.maxhp*.9))return;hostDmgB+=dmg;hurt(PE,dmg,{type});}}
- else if(k==='b'){const o=new V3(numv(a[1],-9e3,9e3)/10,numv(a[2],-999,999)/10,numv(a[3],-9e3,9e3)/10);if(distToPlayer(o)>90)return;shootE(o,new V3(numv(a[4],-9e3,9e3)/10,numv(a[5],-9e3,9e3)/10,numv(a[6],-9e3,9e3)/10),0,ECOL[a[7]]||'#7b5cff',null,true);}
- else if(k==='r'){const x=numv(a[1],-9e3,9e3)/10,z=numv(a[2],-9e3,9e3)/10;if(distToPlayer({x,z})>90)return;const n=Math.round(numv(a[3],1,40)),off=numv(a[4],-1e6,1e6)/100,spd=numv(a[5],0,999)/10,col=ECOL[a[6]]||'#ff3b5c',y=numv(a[7],-999,999)/10,arc=numv(a[8],1,700)/100;
+ else if(k==='b'){const o=new V3(numv(a[1],-4e4,4e4)/10,numv(a[2],-999,999)/10,numv(a[3],-4e4,4e4)/10);if(distToPlayer(o)>90)return;shootE(o,new V3(numv(a[4],-4e4,4e4)/10,numv(a[5],-4e4,4e4)/10,numv(a[6],-4e4,4e4)/10),0,ECOL[a[7]]||'#7b5cff',null,true);}
+ else if(k==='r'){const x=numv(a[1],-4e4,4e4)/10,z=numv(a[2],-4e4,4e4)/10;if(distToPlayer({x,z})>90)return;const n=Math.round(numv(a[3],1,40)),off=numv(a[4],-1e6,1e6)/100,spd=numv(a[5],0,999)/10,col=ECOL[a[6]]||'#ff3b5c',y=numv(a[7],-999,999)/10,arc=numv(a[8],1,700)/100;
   for(let i=0;i<n;i++){const ang=off+(arc>=6.28?i/n*TAU:(i/(Math.max(2,n)-1)-.5)*arc),dx=Math.cos(ang),dz=Math.sin(ang);shootE(new V3(x+dx*1.5,y,z+dz*1.5),new V3(dx*spd,0,dz*spd),0,col,null,true);}SFX.bolt();}
- else if(k==='w'){const p=new V3(numv(a[1],-9e3,9e3)/10,0,numv(a[2],-9e3,9e3)/10);const d=distToPlayer(p);if(d>80)return;ring(p,numv(a[3],0,999)/10,'#ff9f1c',.45);if(d<30){shake=Math.max(shake,.4*(1-d/30));SFX.boom(.25);}}
+ else if(k==='w'){const p=new V3(numv(a[1],-4e4,4e4)/10,0,numv(a[2],-4e4,4e4)/10);const d=distToPlayer(p);if(d>80)return;ring(p,numv(a[3],0,999)/10,'#ff9f1c',.45);if(d<30){shake=Math.max(shake,.4*(1-d/30));SFX.boom(.25);}}
+ else if(coopEv(a)){}
  else if(k==='pt')mirrorPotion(a);
  else if(k==='s'){if(myPeer&&a[1]===myPeer.slice(0,8)){const sk=STK[a[2]];if(sk)addStatus(sk,numv(a[3],0,100)/10,numv(a[4],0,5000));}}
  else if(k==='v'){const key=String(a[1]);if(!VL[key])return;say(key.startsWith('mono')?'mono':key.startsWith('tess')?'tess':key.startsWith('elder')?'elder':key.startsWith('dragon')?'dragon':'margin',VL[key],1);}
@@ -137,7 +138,7 @@ function setHost(v,h){
 function sendPresence(dt){
  roomSync(dt);if(!room||!started)return;presT-=dt;if(presT>0)return;presT=.1;const w=P.weapons[P.cur];
  for(const [id,p] of hitPend){hitSeq++;hitBuf.push([hitSeq,id,Math.round(p.d),Math.round(p.kx*10),Math.round(p.kz*10)]);}hitPend.clear();while(hitBuf.length>24)hitBuf.shift();
- const pres={n:P.name,l:P.lvl,c:P.cos.col,h:P.cos.hat,tr:P.cos.trail,x:+player.pos.x.toFixed(2),y:+player.pos.y.toFixed(2),z:+player.pos.z.toFixed(2),yaw:+player.yaw.toFixed(3),pi:+player.pitch.toFixed(3),w:w?w.key:'pencil',pet:P.pet||'',sh:myShot,ci:myChatId,ct:myChatText,d:dead?1:0,g:1,hq:isHost?[]:hitBuf.slice(),wd:null,rd:riding?(rideKey()||''):'',v:GAME_VER};Object.assign(pres,socialPres());
+ const pres={n:P.name,l:P.lvl,c:P.cos.col,h:P.cos.hat,tr:P.cos.trail,x:+player.pos.x.toFixed(2),y:+player.pos.y.toFixed(2),z:+player.pos.z.toFixed(2),yaw:+player.yaw.toFixed(3),pi:+player.pitch.toFixed(3),w:w?w.key:'pencil',pet:P.pet||'',sh:myShot,ci:myChatId,ct:myChatText,d:dead?1:0,g:1,hq:isHost?[]:hitBuf.slice(),wd:null,rd:riding?(rideKey()||''):'',v:GAME_VER};Object.assign(pres,socialPres(),coopPres());
  if(isHost&&others.size){let ws=worldState();pres.wd=ws;
   // Stay under the 4 KB presence limit (measured in bytes). If it's tight, drop the least
   // important things first: cosmetic bolts and potion arcs, then the cubes farthest from

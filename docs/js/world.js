@@ -35,7 +35,9 @@ function terrainH(x,z){
  let h=Math.sin(x*.031)*Math.cos(z*.027)*3.2+Math.sin((x+z)*.017+1.3)*2.4+Math.cos(x*.07-z*.05)*.8;
  if(r>200)h+=Math.abs(Math.sin(x*.06)*Math.sin(z*.06))*6*smooth(200,215,r)*(1-smooth(250,262,r)*.75);
  if(r>255)h+=Math.sin(x*.045+.7)*Math.sin(z*.04)*3.5*smooth(255,270,r)+(r>325?Math.abs(Math.sin(x*.025)+Math.cos(z*.03))*2.2*smooth(325,340,r):0);
- let f=smooth(28,42,r)*smooth(26,40,Math.hypot(x-ARENA.x,z-ARENA.z))*smooth(24,38,Math.hypot(x-ARENA2.x,z-ARENA2.z))*smooth(26,40,Math.hypot(x-ARENA3.x,z-ARENA3.z))*smooth(26,40,Math.hypot(x-ARENA4.x,z-ARENA4.z));
+ if(x>INST_X)return 0; // dungeons and the arena have flat floors
+ if(r>395){const k=smooth(395,410,r);h=h*(1-k)+k*(Math.round(Math.sin(x*.05)*Math.cos(z*.05)*2)*.4);}
+ let f=smooth(28,42,r)*smooth(26,40,Math.hypot(x-ARENA5.x,z-ARENA5.z))*smooth(26,40,Math.hypot(x-ARENA.x,z-ARENA.z))*smooth(24,38,Math.hypot(x-ARENA2.x,z-ARENA2.z))*smooth(26,40,Math.hypot(x-ARENA3.x,z-ARENA3.z))*smooth(26,40,Math.hypot(x-ARENA4.x,z-ARENA4.z));
  h*=f;
  const rd=riverD(x,z);if(rd<10){const k=1-rd/10;h-=k*k*3.2*smooth(185,165,Math.abs(z));}
  const cd=canyonD(x,z);if(cd<16){const k=1-cd/16,tap=smooth(-175,-160,x)*smooth(-85,-100,x);h-=Math.min(1,k*1.6)*7*tap;}
@@ -46,7 +48,7 @@ function paperTex(){const c=document.createElement('canvas');c.width=c.height=51
 {
  const SZ=2*(WR+90),SEG=IS_TOUCH?250:320,geo=new THREE.PlaneGeometry(SZ,SZ,SEG,SEG);geo.rotateX(-Math.PI/2);
  const pos=geo.attributes.position,cols=new Float32Array(pos.count*3),c=new THREE.Color(),tint=new THREE.Color();
- const ZC=['#fff6d6','#f6f3ea','#fbe3e8','#e4dcf2','#e2eefb','#b5d6a7','#e8cf98'];
+ const ZC=['#fff6d6','#f6f3ea','#fbe3e8','#e4dcf2','#e2eefb','#b5d6a7','#e8cf98','#cfe3f5','#e9ecef'];
  for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getZ(i);pos.setY(i,terrainH(x,z));
   const r=Math.hypot(x,z);c.set(ZC[zoneAt(x,z)]);
   if(r<200&&r>140)c.lerp(tint.set(ZC[3]),0);
@@ -56,6 +58,7 @@ function paperTex(){const c=document.createElement('canvas');c.width=c.height=51
   if(Math.hypot(x-ARENA2.x,z-ARENA2.z)<24)c.lerp(tint.set('#bfe9f2'),.7);
   if(Math.hypot(x-ARENA3.x,z-ARENA3.z)<24)c.lerp(tint.set('#d0bfff'),.7);
   if(Math.hypot(x-ARENA4.x,z-ARENA4.z)<24)c.lerp(tint.set('#ffc9c9'),.7);
+  if(Math.hypot(x-ARENA5.x,z-ARENA5.z)<24)c.lerp(tint.set('#99e9f2'),.7);
   cols[i*3]=c.r;cols[i*3+1]=c.g;cols[i*3+2]=c.b;}
  geo.setAttribute('color',new THREE.BufferAttribute(cols,3));geo.computeVertexNormals();
  const ground=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({map:paperTex(),roughness:1,vertexColors:true}));ground.receiveShadow=true;scene.add(ground);
@@ -185,6 +188,7 @@ const npcs=[];
 function makeNPC(kind,name,col,hat,x,z,tag){const st=makeStick(col,hat);st.g.position.set(x,0,z);st.g.rotation.y=Math.atan2(-x,-z);animStick(st,0,0,false);const lb=sprite(textMat(name,{size:34}),3.4);lb.position.y=2.7;st.g.add(lb);let mk=null;if(tag){mk=sprite(textMat(tag,{size:58,bg:'#ffd43b',w:128,h:96}),1.2);mk.scale.set(.9,.68,1);mk.position.y=3.4;st.g.add(mk);}npcs.push({kind,st,pos:new V3(x,0,z),mk});}
 makeNPC('shop','Quartermaster Nib · Shop','#ffb020','cone',9,-4,'$');
 makeNPC('quest','Captain Ink · Quests','#4dabf7','cap',-9,-4,'!');
+makeNPC('gate','Gatekeeper Quill · Dungeons','#e64980','horns',0,10,'⚔');
 
 
 /* ---------- pet models ---------- */

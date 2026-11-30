@@ -28,7 +28,12 @@ Object.assign(VL,{
  mg_tfallen:"The Tesseract has fallen!",mg_trisen:"The Tesseract has unfolded in the Folded Expanse.",mg_z4:"Now entering... The Folded Expanse.",
  mg_daily:"Daily challenge complete!",mg_ach:"Achievement unlocked!",hero_special:"Take THIS!",
  elder_dare:"A scribble, in my halls of stone? Then learn the old geometry.",elder_blink:"You cannot pin down what has no edges.",elder_rage:"Enough! Let the sky itself fall on you!",elder_die:"My pages... turn... to dust...",
- dragon_dare:"Tiny inkling. You will make a fine cinder.",dragon_rage:"BURN, little lines! BURN!",dragon_die:"The last flame of the ancient blocks... fades..."
+ dragon_dare:"Tiny inkling. You will make a fine cinder.",dragon_rage:"BURN, little lines! BURN!",dragon_die:"The last flame of the ancient blocks... fades...",
+ mecha_dare:"Intruder detected. Initiating cleanup protocol.",mecha_rage:"Warning. Core temperature critical. Overdrive engaged.",mecha_die:"System... failure... rebooting... never.",
+ cap_q11:"Hexwood Hollow is crawling with witches! Reach level twenty-three before you go in, recruit.",cap_q12:"Those witches throw nasty potions. Break the coven! Defeat fifteen of them.",cap_q13:"Brooms in the sky! Ground twelve of those riders.",
+ cap_q14:"East, in the Ancient Ruins, an old wizard guards a library of stone. Defeat him!",cap_q15:"West of the Ruins sleeps the Ancient Dragon. Wake it... and win.",
+ cap_q16:"Past the Ruins, the cubes have gone futuristic. Reach level forty-one for the Neon Grid.",cap_q17:"Robots! Rust twenty Robo Cubes for me.",cap_q18:"Those laser drones are a menace. Shoot down fifteen of them!",cap_q19:"The Mecha Cube runs the Neon Grid, far north. Shut it down for good, recruit!",
+ mg_event:"A world event has begun!",mg_eventok:"World event complete! Rewards for everyone!",mg_dun:"Dungeon cleared! Claim your reward.",gate_hi:"Brave enough for a dungeon? Bring friends."
 });
 const VKEY={};for(const k in VL)VKEY[VL[k]]=k;
 const WEAPONS={
@@ -36,9 +41,15 @@ const WEAPONS={
  smg:{kb:.35,name:'Scribble SMG',short:'SMG',dmg:9,rate:11,mag:36,reload:1.6,spread:.03,pellets:1,range:70,auto:true,price:260,lvl:3,kick:.005,col:'#4dabf7',len:.75,snd:[.05,2400,700],tr:'#1c7ed6',r:'common'},
  shotgun:{kb:1.1,name:'Splatter Shotgun',short:'Shotgun',dmg:10,rate:1.25,mag:6,reload:2,spread:.075,pellets:8,range:34,auto:false,price:480,lvl:5,kick:.05,col:'#ff6b6b',len:.85,snd:[.2,700,180],tr:'#e03131',r:'rare'},
  rifle:{kb:4,name:'Ruler Rifle',short:'Rifle',dmg:62,rate:1.15,mag:5,reload:2.1,spread:.002,pellets:1,range:170,auto:false,price:850,lvl:8,kick:.04,col:'#ffd43b',len:1.25,snd:[.18,1100,260],tr:'#f08c00',r:'rare'},
- launcher:{kb:0,name:'Inkpot Launcher',short:'Launcher',dmg:85,rate:.8,mag:3,reload:2.6,spread:.004,pellets:1,range:120,auto:false,price:1600,lvl:12,kick:.06,col:'#7b5cff',len:1,snd:[.3,400,120],tr:'#7b5cff',r:'epic',proj:true,splash:6.5}
+ launcher:{kb:0,name:'Inkpot Launcher',short:'Launcher',dmg:85,rate:.8,mag:3,reload:2.6,spread:.004,pellets:1,range:120,auto:false,price:1600,lvl:12,kick:.06,col:'#7b5cff',len:1,snd:[.3,400,120],tr:'#7b5cff',r:'epic',proj:true,splash:6.5},
+ blade:{kb:2.2,name:'Ink Blade',short:'Blade',dmg:78,rate:2.3,mag:40,reload:.6,spread:0,pellets:1,range:4.6,auto:true,price:2400,lvl:14,kick:0,col:'#343a40',len:1.3,snd:[.12,900,300],tr:'#16161d',r:'epic',melee:true},
+ staff:{kb:.6,name:'Ink Staff',short:'Staff',dmg:40,rate:2.4,mag:18,reload:1.6,spread:.006,pellets:1,range:100,auto:true,price:2600,lvl:16,kick:.008,col:'#9775fa',len:1.4,snd:[.14,1500,640],tr:'#9775fa',r:'epic',proj:true,splash:3.4},
+ bow:{kb:3,name:'Ruler Bow',short:'Bow',dmg:118,rate:1,mag:6,reload:1.5,spread:.002,pellets:1,range:160,auto:false,price:3400,lvl:20,kick:.03,col:'#f08c00',len:1.1,snd:[.1,700,240],tr:'#f08c00',r:'epic',pierce:true},
+ plasma:{kb:.7,name:'Plasma Rifle',short:'Plasma',dmg:52,rate:7,mag:40,reload:1.8,spread:.014,pellets:1,range:110,auto:true,price:9000,lvl:41,kick:.008,col:'#22b8cf',len:1.05,snd:[.07,2600,900],tr:'#15aabf',r:'legendary'},
+ laser:{kb:.2,name:'Laser Beam',short:'Laser',dmg:26,rate:14,mag:80,reload:2.2,spread:.001,pellets:1,range:90,auto:true,price:12000,lvl:44,kick:.002,col:'#f783ac',len:1,snd:[.04,3200,1400],tr:'#f06595',r:'legendary',pierce:true},
+ railgun:{kb:6,name:'Railgun',short:'Railgun',dmg:560,rate:.55,mag:3,reload:2.6,spread:.001,pellets:1,range:220,auto:false,price:16000,lvl:47,kick:.07,col:'#4263eb',len:1.5,snd:[.3,500,160],tr:'#4c6ef5',r:'legendary',pierce:true}
 };
-const SHARP={pencil:1,smg:1.3,shotgun:1.6,rifle:2,launcher:2.6};
+const SHARP={pencil:1,smg:1.3,shotgun:1.6,rifle:2,launcher:2.6,blade:2.4,staff:2.6,bow:2.8,plasma:4,laser:4.5,railgun:5};
 const RAR={common:{c:'#6b6b6b',n:'Common',sell:40},rare:{c:'#3fa9ff',n:'Rare',sell:120},epic:{c:'#a764ff',n:'Epic',sell:350},legendary:{c:'#ffb020',n:'Legendary',sell:900}};
 const ARTS=[
  {k:'a_nib',n:'Sharpened Nib',r:'common',fx:{dmg:.08},d:'Still smells of fresh graphite.'},
@@ -68,7 +79,13 @@ Object.assign(ITEMS,{
  vest_lam:{kind:'armor',name:'Laminated Mail',short:'Lami Mail',armor:26,price:1400,lvl:11,color:'#a764ff',r:'epic'},
  shard:{kind:'mat',name:'Cube Shard',short:'Shard',sell:6,stack:true,color:'#ff4d6d',r:'common',desc:'A chipped corner. Merchants buy these.'},
  core:{kind:'mat',name:'Prism Core',short:'Prism Core',sell:45,stack:true,color:'#7b5cff',r:'rare',desc:'Still humming. Sells well.'},
- gold_bit:{kind:'mat',name:'Golden Fragment',short:'Gold Bit',sell:150,stack:true,color:'#f5c542',r:'epic',desc:'From a Golden Cube. Very valuable.'}
+ gold_bit:{kind:'mat',name:'Golden Fragment',short:'Gold Bit',sell:150,stack:true,color:'#f5c542',r:'epic',desc:'From a Golden Cube. Very valuable.'},
+ sigil:{kind:'mat',name:'Dungeon Sigil',short:'Sigil',sell:200,stack:true,color:'#e64980',r:'epic',desc:'Earned by clearing dungeons and world events. Used for crafting.'},
+ circuit:{kind:'mat',name:'Neon Circuit',short:'Circuit',sell:90,stack:true,color:'#22b8cf',r:'rare',desc:'Salvaged from the robots of the Neon Grid.'},
+ potion_mega:{kind:'potion',name:'Mega Ink Potion',short:'Mega Potion',heal:450,stack:true,color:'#e64980',r:'epic',lvl:20,desc:'Restores 450 HP.'},
+ brew_fire:{kind:'brew',name:'Fireproof Brew',short:'Fireproof',fx:'fireproof',dur:90,stack:true,color:'#fd7e14',r:'rare',lvl:1,desc:'Immune to burning for 90 seconds.'},
+ brew_ward:{kind:'brew',name:'Hex Breaker',short:'Hex Breaker',fx:'ward',dur:30,stack:true,color:'#9c36b5',r:'epic',lvl:1,desc:'Clears poison, slowness and heal block, and wards them off for 30 seconds.'},
+ treat:{kind:'treat',name:'Pet Treat',short:'Pet Treat',stack:true,color:'#ffa94d',r:'common',lvl:1,desc:'Your summoned pet gains 250 pet XP.'}
 });
 for(const a of ARTS) ITEMS[a.k]={kind:'artifact',name:a.n,short:a.n,r:a.r,fx:a.fx,color:RAR[a.r].c,desc:a.d};
 const PETS={
@@ -82,7 +99,7 @@ const PETS={
 };
 ITEMS.egg={kind:'egg',name:'Mystery Pet Egg',short:'Pet Egg',price:350,lvl:1,stack:true,color:'#f1f3f5',r:'rare',desc:'Use it from your bag to hatch a random pet. Duplicates refund 200 Ink Coins.'};
 for(const k in PETS){const d=PETS[k];ITEMS['pet_'+k]={kind:'pet',pet:k,name:d.n,short:d.n,price:d.price,lvl:d.lvl,color:d.col,r:d.r,desc:d.d};}
-const SHOP={Pets:['egg','pet_pup','pet_turtle','pet_fox','pet_bunny','pet_firefly','pet_owl','pet_dragon'],Weapons:['smg','shotgun','rifle','launcher'],Armor:['vest_card','vest_note','vest_lam'],Supplies:['potion_s','potion_l','tonic']};
+const SHOP={Pets:['egg','pet_pup','pet_turtle','pet_fox','pet_bunny','pet_firefly','pet_owl','pet_dragon'],Weapons:['smg','shotgun','rifle','launcher','blade','staff','bow','plasma','laser','railgun'],Armor:['vest_card','vest_note','vest_lam'],Supplies:['potion_s','potion_l','tonic']};
 
 /* weapon specials (F) */
 const SPECIALS={
@@ -90,7 +107,13 @@ const SPECIALS={
  smg:{n:'Scribble Storm',d:'3 seconds of double fire rate that uses no ammo.',cd:15},
  shotgun:{n:'Ink Blast',d:'A huge cone blast that hurls cubes backwards.',cd:9},
  rifle:{n:'Piercing Line',d:'A charged beam that passes through every cube in its path.',cd:10},
- launcher:{n:'Ink Barrage',d:'Four inkpots at once, fanned out.',cd:14}
+ launcher:{n:'Ink Barrage',d:'Four inkpots at once, fanned out.',cd:14},
+ blade:{n:'Whirlwind',d:'Spin and slash every cube around you, briefly untouchable.',cd:9},
+ staff:{n:'Arcane Nova',d:'A burst of ink magic that blasts every cube near you.',cd:11},
+ bow:{n:'Volley',d:'Seven piercing arrows in a wide fan.',cd:10},
+ plasma:{n:'Plasma Grenade',d:'Launches a huge plasma blast.',cd:12},
+ laser:{n:'Overdrive',d:'3 seconds of double damage that uses no ammo.',cd:15},
+ railgun:{n:'Hyper Rail',d:'A rail shot that pierces everything for 4x damage.',cd:12}
 };
 
 const ET={
@@ -119,11 +142,20 @@ const ET={
  sage:{n:'Rune Sage',s:2,hp:420,sp:3.8,dmg:18,xp:190,coin:[22,34],col:'#e8c547',ai:'support',rng:16,cd:1.6,deco:'rune'},
  drake:{n:'Drake Block',s:1.9,hp:340,sp:6.5,dmg:26,xp:210,coin:[24,38],col:'#e8590c',ai:'drake',rng:24,cd:2,fly:8,deco:'drake',burn:1},
  elder:{n:'The Elder Wizard',s:4.2,hp:30000,sp:0,dmg:48,xp:9000,coin:[2200,2800],col:'#5f3dc4',ai:'elder',rng:45,cd:2,boss:true,deco:'wizard',face:true},
- dragon:{n:'The Ancient Dragon',s:5.2,hp:42000,sp:0,dmg:58,xp:14000,coin:[3200,4000],col:'#c92a2a',ai:'dragon',rng:50,cd:2,boss:true,fly:9,deco:'dragon',face:true,burn:1}
+ dragon:{n:'The Ancient Dragon',s:5.2,hp:42000,sp:0,dmg:58,xp:14000,coin:[3200,4000],col:'#c92a2a',ai:'dragon',rng:50,cd:2,boss:true,fly:9,deco:'dragon',face:true,burn:1},
+ // The Neon Grid (future)
+ robo:{n:'Robo Cube',s:1.7,hp:950,sp:8,dmg:62,xp:330,coin:[34,50],col:'#adb5bd',ai:'melee',rng:2,cd:1,deco:'robot'},
+ drone:{n:'Laser Drone',s:1.3,hp:620,sp:6.5,dmg:78,xp:320,coin:[32,48],col:'#22b8cf',ai:'sniper',rng:34,cd:3.4,fly:7,deco:'drone'},
+ turret:{n:'Sentry Turret',s:2,hp:1250,sp:0,dmg:30,xp:300,coin:[30,46],col:'#495057',ai:'turret',rng:30,cd:.45,deco:'turret'},
+ glitch:{n:'Glitch Cube',s:1.6,hp:820,sp:6,dmg:58,xp:340,coin:[34,52],col:'#f06595',ai:'glitch',rng:2.2,cd:1.1,deco:'glitch'},
+ mecha:{n:'The Mecha Cube',s:6,hp:60000,sp:0,dmg:76,xp:22000,coin:[5000,6500],col:'#868e96',ai:'mecha',rng:50,cd:2,boss:true,deco:'mecha',face:true}
 };
 const ETK=Object.keys(ET);
-const WR=395, ARENA=new V3(0,0,-185), ARENA2=new V3(0,0,226), ARENA3=new V3(358,0,0), ARENA4=new V3(-358,0,0);
-const ARENAS=[ARENA,ARENA2,ARENA3,ARENA4];
+const WR=470, ARENA=new V3(0,0,-185), ARENA2=new V3(0,0,226), ARENA3=new V3(358,0,0), ARENA4=new V3(-358,0,0), ARENA5=new V3(0,0,-433);
+const ARENAS=[ARENA,ARENA2,ARENA3,ARENA4,ARENA5];
+/* dungeons and the PvP arena live in their own space, far east of the world (x > 700) */
+const INST_X=700,DSLOT=k=>new V3(1000+k*260,0,0),PIT=new V3(900,0,-400);
+const inInst=p=>p.x>INST_X;
 const nearArena=(x,z,r)=>ARENAS.some(A=>Math.hypot(x-A.x,z-A.z)<r);
 const ZONES=[
  {n:'Margin Camp',lv:'Safe zone',safe:true},
@@ -132,10 +164,12 @@ const ZONES=[
  {n:'The Cube Citadel',lv:'Lv 11–15',types:['blocker','splitter','brick','lancer','warden','tiler','crane','kite'],cap:14,r:[150,200]},
  {n:'The Folded Expanse',lv:'Lv 16–22',types:['tiler','lancer','warden','brick','splitter','kite','stormfold','stormfold'],cap:14,r:[200,255]},
  {n:'Hexwood Hollow',lv:'Lv 23–30',types:['witch','witch','broom','broom','cauldron','stormfold'],cap:14,r:[255,325]},
- {n:'The Ancient Ruins',lv:'Lv 31–40',types:['golem','runeguard','sage','drake','drake','witch'],cap:13,r:[325,WR-6]}
+ {n:'The Ancient Ruins',lv:'Lv 31–40',types:['golem','runeguard','sage','drake','drake','witch'],cap:13,r:[325,395]},
+ {n:'The Neon Grid',lv:'Lv 41–50',types:['robo','robo','drone','drone','turret','glitch'],cap:13,r:[395,WR-6]},
+ {n:'Dungeon',lv:'Instance',inst:true}
 ];
-const zoneAt=(x,z)=>{const r=Math.hypot(x,z);return r<26?0:r<90?1:r<150?2:r<200?3:r<255?4:r<325?5:6;};
-const lvlAt=r=>r<90?clamp(1+Math.floor((r-26)/64*4),1,4):r<150?clamp(5+Math.floor((r-90)/60*6),5,10):r<200?clamp(11+Math.floor((r-150)/48*5),11,15):r<255?clamp(16+Math.floor((r-200)/54*7),16,22):r<325?clamp(23+Math.floor((r-255)/70*8),23,30):clamp(31+Math.floor((r-325)/64*10),31,40);
+const zoneAt=(x,z)=>{if(x>INST_X)return 8;const r=Math.hypot(x,z);return r<26?0:r<90?1:r<150?2:r<200?3:r<255?4:r<325?5:r<395?6:7;};
+const lvlAt=r=>r<90?clamp(1+Math.floor((r-26)/64*4),1,4):r<150?clamp(5+Math.floor((r-90)/60*6),5,10):r<200?clamp(11+Math.floor((r-150)/48*5),11,15):r<255?clamp(16+Math.floor((r-200)/54*7),16,22):r<325?clamp(23+Math.floor((r-255)/70*8),23,30):r<395?clamp(31+Math.floor((r-325)/70*10),31,40):clamp(41+Math.floor((r-395)/69*10),41,50);
 
 const QUESTS=[
  {t:'First Lines',d:'Defeat 8 Cubelets in Doodle Meadows. Reward includes your first pet!',k:'kill',x:'cubelet',n:8,r:{xp:120,c:80,pet:'pup'},i:VL.cap_q0},
@@ -153,8 +187,13 @@ const QUESTS=[
  {t:'Break the Coven',d:'Defeat 15 Witch Blocks. Their potions poison, burn and block your healing!',k:'kill',x:'witch',n:15,r:{xp:9000,c:2500}},
  {t:'Ground the Brooms',d:'Defeat 12 Broom Riders.',k:'kill',x:'broom',n:12,r:{xp:10000,c:2800,it:['tonic',1]}},
  {t:'The Elder Wizard',d:'Reach the Ancient Ruins and defeat The Elder Wizard (far east).',k:'kill',x:'elder',n:1,r:{xp:30000,c:6000,it:['tonic',2]}},
- {t:'Dragonfall',d:'Defeat The Ancient Dragon in the Ancient Ruins (far west).',k:'kill',x:'dragon',n:1,r:{xp:45000,c:9000,it:['tonic',3]}}
+ {t:'Dragonfall',d:'Defeat The Ancient Dragon in the Ancient Ruins (far west).',k:'kill',x:'dragon',n:1,r:{xp:45000,c:9000,it:['tonic',3]}},
+ {t:'Into the Neon Grid',d:'Reach level 41. Beyond the Ancient Ruins lies the Neon Grid: the cubes of the future.',k:'level',n:41,r:{xp:0,c:6000,it:['potion_mega',5]}},
+ {t:'Rust the Robots',d:'Defeat 20 Robo Cubes in the Neon Grid.',k:'kill',x:'robo',n:20,r:{xp:60000,c:8000,it:['circuit',10]}},
+ {t:'Clear the Skies',d:'Shoot down 15 Laser Drones.',k:'kill',x:'drone',n:15,r:{xp:70000,c:9000,it:['tonic',2]}},
+ {t:'Mecha Meltdown',d:'Defeat The Mecha Cube in the Neon Grid (far north).',k:'kill',x:'mecha',n:1,r:{xp:120000,c:20000,it:['tonic',4]}}
 ];
+for(let i=11;i<QUESTS.length;i++)QUESTS[i].i=VL['cap_q'+i]; // voiced by Captain Ink
 const BOUNTY=()=>({t:'Bounty: Cube Sweep',d:'Defeat 20 cubes of any kind.',k:'kill',x:'any',n:20,r:{xp:200+P.lvl*80,c:120+P.lvl*25},i:VL.cap_bounty});
 const KILL_LINES=[VL.hero_kill1,VL.hero_kill2];
 const NIB_HI=[VL.nib_hi1,VL.nib_hi2];
@@ -208,11 +247,11 @@ const ACH=[
 
 /* ================= STATE ================= */
 const freshP=name=>({name,lvl:1,xp:0,coins:60,pts:0,stat:{STR:0,VIT:0,AGI:0,LUK:0},weapons:[{key:'pencil',up:0,ammo:12},null,null,null],cur:0,armor:null,arts:[null,null,null],bag:[{key:'potion_s',qty:3}],bagSize:20,pets:[],pet:null,packs:0,codex:{},q:0,qp:0,bounties:0,kills:0,chests:0,deaths:0,time:0,hp:100,
- st:{dodges:0,specials:0,mono:0,tess:0,golden:0,dailies:0,coop:0,dmg:0,pvpk:0,pvpd:0,clanpts:0,fly:0},clan:null,ground:[],rides:['board'],ride:'board',ach:{},cos:{col:'#ff4d6d',hat:'none',trail:'none'},owned:{},daily:null});
+ st:{dodges:0,specials:0,mono:0,tess:0,golden:0,dailies:0,coop:0,dmg:0,pvpk:0,pvpd:0,clanpts:0,fly:0},clan:null,ground:[],rides:['board'],ride:'board',ach:{},cos:{col:'#ff4d6d',hat:'none',trail:'none'},owned:{},daily:null,cls:null,petXP:{},rideLv:{},wk:null,tut:0});
 let P=freshP('Hero');
 const S={voice:true,vvol:1,sfx:.6,mus:.35,sens:1,invert:false,vmap:{},col:null};
 const D={};
-const MAXL=40, xpNeed=l=>Math.round(60*Math.pow(l,1.45));
+const MAXL=50, xpNeed=l=>Math.round(60*Math.pow(l,1.45));
 const SKEY='inkbound_cubewar_v1'; // never rename: every past version saves here
 const SAVE_VER=3;
 let migratedFrom=0;
@@ -273,7 +312,7 @@ function save(){
  lsSet(SKEY,JSON.stringify({v:SAVE_VER,P,S}));
  if(body!==lastSaved){lastSaved=body;cloudQueue(heroId);}
 }
-function deleteHero(id){loadRoster();delete roster.heroes[id];if(roster.active===id)roster.active=null;lsSet(RKEY,JSON.stringify(roster));
+function deleteHero(id){loadRoster();if(typeof cloudDelete==='function')cloudDelete(id);delete roster.heroes[id];if(roster.active===id)roster.active=null;lsSet(RKEY,JSON.stringify(roster));
  if(lsGet(SKEY)){try{const l=JSON.parse(lsGet(SKEY));if(l&&l.P&&P&&l.P.name===P.name)localStorage.removeItem(SKEY);}catch(e){}}
  cloudDelete(id);}
 function parseSave(txt){try{const s=JSON.parse(txt);if(s&&s.P&&typeof s.P==='object'&&s.P.name)return migrate(s);}catch(e){}return null;}
@@ -315,10 +354,12 @@ function sanitize(){
  const f=freshP(P.name);
  for(const k of ['lvl','xp','coins','pts','bagSize','packs','q','qp','bounties','kills','chests','deaths','time','hp']) if(!Number.isFinite(P[k])) P[k]=f[k];
  const cl=(v,a,b)=>Math.min(b,Math.max(a,Math.round(v)));
- P.lvl=cl(P.lvl,1,99);P.coins=cl(P.coins,0,1e9);P.pts=cl(P.pts,0,500);P.bagSize=cl(P.bagSize,20,60);P.packs=cl(P.packs,0,10);P.q=cl(P.q,0,QUESTS.length);P.qp=cl(P.qp,0,1e6);P.xp=Math.max(0,Math.min(P.xp,1e12));
+ P.lvl=cl(P.lvl,1,MAXL);P.coins=cl(P.coins,0,1e9);P.pts=cl(P.pts,0,500);P.bagSize=cl(P.bagSize,20,60);P.packs=cl(P.packs,0,10);P.q=cl(P.q,0,QUESTS.length);P.qp=cl(P.qp,0,1e6);P.xp=Math.max(0,Math.min(P.xp,1e12));
  P.name=String(P.name||'Hero').slice(0,16);
  P.stat=Object.assign({STR:0,VIT:0,AGI:0,LUK:0},P.stat||{});for(const k of Object.keys(P.stat)){if(!['STR','VIT','AGI','LUK'].includes(k))delete P.stat[k];else P.stat[k]=Number.isFinite(P.stat[k])?Math.min(300,Math.max(0,Math.round(P.stat[k]))):0;}
- for(const w of P.weapons||[])if(w){w.up=Number.isFinite(w.up)?Math.min(10,Math.max(0,Math.round(w.up))):0;}
+ for(const w of P.weapons||[])if(w){w.up=Number.isFinite(w.up)?Math.min(15,Math.max(0,Math.round(w.up))):0;}
+ for(const b of P.bag||[])if(b&&b.up!=null)b.up=Number.isFinite(b.up)?Math.min(15,Math.max(0,Math.round(b.up))):0;
+ if(typeof sanitizeProgress==='function')sanitizeProgress(f);
  P.bag=(Array.isArray(P.bag)?P.bag:[]).filter(b=>b&&ITEMS[b.key]).slice(0,P.bagSize);
  P.weapons=(Array.isArray(P.weapons)?P.weapons:[]).slice(0,4).map(w=>w&&WEAPONS[w.key]?w:null);while(P.weapons.length<4)P.weapons.push(null);
  if(!P.weapons.some(Boolean))P.weapons[0]={key:'pencil',up:0,ammo:12};
@@ -339,11 +380,12 @@ const cosOwned=c=>c.free||P.owned[c.id]||(c.ach&&P.ach[c.ach]);
 function recalc(){
  const a={hp:0,dmg:0,rate:0,speed:0,crit:0,regen:0,armor:0,xp:0,coin:0,life:0,jump:0,reload:0};
  for(const it of P.arts) if(it){const e=ITEMS[it.key].fx;for(const k in e)a[k]+=e[k];}
- if(P.pet&&PETS[P.pet].fx){const e=PETS[P.pet].fx;for(const k in e)a[k]+=e[k];}
+ if(P.pet&&PETS[P.pet].fx){const e=PETS[P.pet].fx,m=typeof petFxMul==='function'?petFxMul():1;for(const k in e)a[k]+=e[k]*m;}
  const s=P.stat;
  D.maxhp=Math.round(100+s.VIT*12+(P.lvl-1)*8+a.hp);
  D.dmg=1+s.STR*.04+a.dmg; D.rate=1+s.AGI*.02+a.rate; D.speed=8.5*(1+s.AGI*.01+a.speed);
  D.crit=Math.min(.6,.05+s.LUK*.01+a.crit); D.armor=(P.armor?ITEMS[P.armor.key].armor:0)+a.armor;
  D.regen=.6+s.VIT*.12+a.regen; D.xp=1+a.xp; D.coin=1+s.LUK*.02+a.coin; D.life=a.life; D.jump=1+a.jump; D.reload=1+a.reload;
+ if(typeof classMods==='function')classMods();
  P.hp=Math.min(P.hp,D.maxhp);
 }

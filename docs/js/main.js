@@ -47,7 +47,7 @@ function update(dt){
   updEnemy(e,dt);}
  enemies=enemies.filter(e=>e.alive);
  if(isHost){
-  spawnT-=dt;if(spawnT<=0){spawnT=.7;for(let z=1;z<ZONES.length;z++){let n=0;for(const e of enemies)if(e.zone===z)n++;if(n<ZONES[z].cap)trySpawn(z,false);}}
+  spawnT-=dt;if(spawnT<=0){spawnT=.7;for(let z=1;z<ZONES.length;z++){if(!ZONES[z].types)continue;let n=0;for(const e of enemies)if(e.zone===z)n++;if(n<ZONES[z].cap*(z===5&&evActive('witchmoon')?2:1))trySpawn(z,false);}}
   if(!bossE){bossT-=dt;if(bossT<=0){spawnBoss();if(started)bossLine('mg_risen','margin',1);}}
   if(!boss2E){boss2T-=dt;if(boss2T<=0){spawnBoss2();if(started)bossLine('mg_trisen','margin',1);}}
   nbTick(dt);
@@ -55,7 +55,7 @@ function update(dt){
  }
  roleT-=dt;if(roleT<=0){roleT=.5;decideRole();}
  if(myPet){myPet.g.visible=!dead;petFollow(myPet,player.pos,player.yaw,dt,Math.hypot(player.vel.x,player.vel.z)>1);}
- petAbility(dt);updOthers(dt);socialTick(dt);updGround(dt,performance.now()/1000);updRide(dt);sendPresence(dt);updFx(dt);
+ petAbility(dt);coopTick(dt);polishTick(dt);cloudTick(dt);updOthers(dt);socialTick(dt);updGround(dt,performance.now()/1000);updRide(dt);sendPresence(dt);updFx(dt);
  for(const c of chests){if(c.open){c.lp.rotation.x+=(-1.9-c.lp.rotation.x)*Math.min(1,dt*6);c.glow.visible=c.beam.visible=false;c.t-=dt;if(c.once&&c.t<145){scene.remove(c.g);const i=OB.indexOf(c.ob);if(i>=0)OB.splice(i,1);c.dead=true;}else if(c.t<=0){c.open=false;c.lp.rotation.x=0;}}else{c.glow.visible=c.beam.visible=true;c.glow.material.opacity=.35+Math.sin(performance.now()/300)*.2;}}
  for(let i=chests.length-1;i>=0;i--)if(chests[i].dead)chests.splice(i,1);
  const tm=performance.now()/1000;
@@ -63,7 +63,7 @@ function update(dt){
  for(const n of npcs)if(n.mk)n.mk.position.y=3.4+Math.sin(tm*3)*.12;
  for(const n of nums)if(n.life>0){n.life-=dt;n.pos.y+=dt*1.6;const v=n.pos.clone().project(camera);if(v.z>1||n.life<=0){n.el.style.display='none';continue;}n.el.style.display='block';n.el.style.left=((v.x+1)/2*innerWidth)+'px';n.el.style.top=((1-v.y)/2*innerHeight)+'px';n.el.style.opacity=Math.min(1,n.life*2.5);}
  sun.position.set(player.pos.x+40,player.pos.y+70,player.pos.z+25);sun.target.position.copy(player.pos);
- musWant=!started?'camp':boss2E&&boss2E.awake!==false&&Math.hypot(player.pos.x-ARENA2.x,player.pos.z-ARENA2.z)<55&&(boss2E.awake||boss2E.mirror)?'boss2':bossE&&Math.hypot(player.pos.x-ARENA.x,player.pos.z-ARENA.z)<55&&(bossE.awake||bossE.mirror)?'boss1':nbMusic()||['camp','meadow','flats','citadel','expanse','hexwood','ancient'][zoneAt(player.pos.x,player.pos.z)];musicTick();
+ musWant=!started?'camp':boss2E&&boss2E.awake!==false&&Math.hypot(player.pos.x-ARENA2.x,player.pos.z-ARENA2.z)<55&&(boss2E.awake||boss2E.mirror)?'boss2':bossE&&Math.hypot(player.pos.x-ARENA.x,player.pos.z-ARENA.z)<55&&(bossE.awake||bossE.mirror)?'boss1':nbMusic()||['camp','meadow','flats','citadel','expanse','hexwood','ancient','neon','dungeon'][zoneAt(player.pos.x,player.pos.z)];musicTick();
  achT-=dt;if(started&&achT<=0){achT=1;checkAch();}
  findInteract();
  hudT-=dt;if(hudT<=0){hudT=.1;hud();}
@@ -95,7 +95,7 @@ function renderHeroes(){
 $('#cont').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.hero){playHero(b.dataset.hero);return;}
  if(b.dataset.delhero){const id=b.dataset.delhero;if(delArm===id){delArm=null;deleteHero(id);}else delArm=id;renderHeroes();}});
-importHeroesFromLink();renderHeroes();onCloudHeroes=renderHeroes;cloudInit();
+importHeroesFromLink();renderHeroes();renderAcct();onCloudHeroes=renderHeroes;cloudInit();
 /* ---- moving heroes from the Claude version to the website, by one click ---- */
 function importHeroesFromLink(){
  const h=location.hash||'';if(!window.INK_CONFIG||!h.startsWith('#heroes='))return;
@@ -115,7 +115,7 @@ if(!window.INK_CONFIG&&INK_SITE){const a=document.createElement('a');a.className
  a.addEventListener('click',()=>{try{save();}catch(e){}loadRoster();const body=JSON.stringify({heroes:roster.heroes});a.href=INK_SITE+'#heroes='+btoa(unescape(encodeURIComponent(body))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');});
  a.href=INK_SITE;$('#appbox').prepend(a);}
 /* ---- version + app install ---- */
-const GAME_VER='3.1';$('#gver').textContent='Version '+GAME_VER+' · updates arrive automatically';
+const GAME_VER='4.0';$('#gver').textContent='Version '+GAME_VER+' · updates arrive automatically';
 {const last=lsGet('inkbound_ver');if(last&&last!==GAME_VER)setTimeout(()=>toast(`Updated to version ${GAME_VER}`,'good'),800);lsSet('inkbound_ver',GAME_VER);}
 (async()=>{try{if(!window.claude||typeof window.claude.use!=='function')return;const desktop=await window.claude.use('desktop');if(!desktop)return;
  if(desktop.app&&desktop.app.dock){desktop.app.dock.setIcon(drawAppIcon()).catch(()=>{});return;} // running as the installed app

@@ -9,19 +9,21 @@ function castShot(o,d,range,all){let best=null,bt=range;const hits=[];for(const 
 let crossT=0;
 function fire(){
  const w=P.weapons[P.cur],W=WEAPONS[w.key];
- const storm=stormT>0&&w.key==='smg';fireCd=1/(W.rate*D.rate*(storm?2:1));if(!storm&&!(burstN>0))w.ammo--;hbDirty=true;myShot++;
- const base=W.dmg*(1+w.up*.12)*D.dmg*(clanBuff?1.05:1),mz=muzzleOf(player.stick);
+ const storm=stormT>0&&w.key==='smg',over=overT>0&&w.key==='laser';fireCd=1/(W.rate*D.rate*(storm?2:1));if(!storm&&!over&&!(burstN>0))w.ammo--;hbDirty=true;myShot++;
+ const base=W.dmg*(1+w.up*.12)*D.dmg*(clanBuff?1.05:1)*classDmgMul(w.key)*(over?2:1)*(typeof evDmgMul==='function'?evDmgMul():1),mz=muzzleOf(player.stick);
  muzM.position.copy(mz);muzM.visible=true;muzT=.05;SFX.shot(W);
  camera.updateMatrixWorld();const fwd=new V3();camera.getWorldDirection(fwd);
  if(isTouch){let best=null,ba=.085;for(const e of enemies){if(!e.alive)continue;const c=enemyCenter(e),v=c.clone().sub(camera.position);const dist=v.length();if(dist>W.range)continue;v.normalize();const a=Math.acos(Math.min(1,v.dot(fwd)));if(a<ba){ba=a;best=v;}}if(best)fwd.lerp(best,.85).normalize();}
+ if(W.melee){meleeSwing(w,W,base,fwd,mz);if(w.ammo<=0)startReload();return;}
  const spk=(Math.hypot(player.vel.x,player.vel.z)>1?1.35:1)*(player.onGround?1:1.8);
  for(let i=0;i<W.pellets;i++){
   const d=fwd.clone(),sp=W.spread*spk;if(sp>0){d.x+=rand(-sp,sp);d.y+=rand(-sp,sp);d.z+=rand(-sp,sp);d.normalize();}
+  if(W.pierce){pierceShot(w,W,base,d,mz);continue;}
   const h=castShot(camera.position,d,W.range);
   const pv=pvpRay(camera.position,d,h.t);
   if(W.proj){spawnRocket(mz,(pv?camera.position.clone().addScaledVector(d,pv.t):h.p).sub(mz).normalize(),base,W.splash);break;}
   if(pv){const crit=burstN>0||Math.random()<D.crit;let dmg=base*(crit?1.8:1);if(W.pellets>1&&pv.t>12)dmg*=Math.max(.35,1-(pv.t-12)/25);const at=camera.position.clone().addScaledVector(d,pv.t);pvpHit(pv.peer,pv.o,dmg,at);tracer(mz,at,W.tr,W.pellets>1?.7:1);continue;}
-  if(h.e){const crit=burstN>0||Math.random()<D.crit;let dmg=base*(crit?1.8:1)*rand(.92,1.08);if(W.pellets>1&&h.t>12)dmg*=Math.max(.35,1-(h.t-12)/25);hitEnemy(h.e,Math.max(1,Math.round(dmg)),PE,crit,h.p,new V3(d.x,0,d.z).normalize(),W.kb||.5);crossT=.08;}
+  if(h.e){const crit=burstN>0||Math.random()<D.crit;let dmg=base*(crit?critMul(h.t):1)*rand(.92,1.08);if(W.pellets>1&&h.t>12)dmg*=Math.max(.35,1-(h.t-12)/25);hitEnemy(h.e,Math.max(1,Math.round(dmg)),PE,crit,h.p,new V3(d.x,0,d.z).normalize(),W.kb||.5);crossT=.08;}
   tracer(mz,h.p,W.tr,W.pellets>1?.7:1);
  }
  player.pitch=Math.min(.85,player.pitch+W.kick);
@@ -33,7 +35,8 @@ function useSpecial(){
  if(!started||dead||panelOpen)return;const w=P.weapons[P.cur];if(!w)return;const SP=SPECIALS[w.key],W=WEAPONS[w.key];
  if((spCd[w.key]||0)>0){SFX.err();toast(`${SP.n} recharging…`);return;}
  spCd[w.key]=SP.cd;SFX.special();P.st.specials++;goalEvent('special');bark('special',VL.hero_special,40,.3);
- const base=W.dmg*(1+w.up*.12)*D.dmg,mz=muzzleOf(player.stick);camera.updateMatrixWorld();const fwd=new V3();camera.getWorldDirection(fwd);
+ const base=W.dmg*(1+w.up*.12)*D.dmg*classDmgMul(w.key),mz=muzzleOf(player.stick);camera.updateMatrixWorld();const fwd=new V3();camera.getWorldDirection(fwd);
+ if(newSpecial(w.key,W,base,fwd,mz)){hbDirty=true;return;}
  if(w.key==='pencil'){burstN=5;burstT=0;}
  else if(w.key==='smg'){stormT=3;toast('Scribble Storm!');}
  else if(w.key==='shotgun'){const fl=new V3(fwd.x,0,fwd.z).normalize();ring(player.pos,14,'#ff6b6b',.4);burst(mz,'#16161d',26,14,.25);shake=Math.max(shake,.3);SFX.boom(.35);
@@ -52,6 +55,7 @@ function tryDodge(){if(riding)toggleRide(false);
 function updCombatTimers(dt){
  for(const k in spCd)if(spCd[k]>0)spCd[k]-=dt;
  if(potCd>0){potCd-=dt;if(potCd<=0){potCd=0;hbDirty=true;}}
+ if(overT>0)overT-=dt;
  if(stormT>0)stormT-=dt;if(dodgeCd>0)dodgeCd-=dt;
  if(burstN>0){burstT-=dt;if(burstT<=0){burstT=.07;const w=P.weapons[P.cur];if(w&&w.key==='pencil'){fireCd=0;fire();}burstN--;}}
 }
@@ -73,7 +77,7 @@ function die(src){
 function respawn(){dead=false;recalc();P.hp=D.maxhp;player.pos.set(rand(-3,3),0,-7);player.vel.set(0,0,0);dodgeT=0;invuln=3;player.stick.g.visible=true;$('#dead').style.display='none';bark('respawn',VL.hero_respawn,5);save();}
 function heal(n){if(hexed()){dmgNum(player.pos.clone().setY(2.3),'Heal blocked','shield');return false;}P.hp=Math.min(D.maxhp,P.hp+n);dmgNum(player.pos.clone().setY(2.3),'+'+n,'heal');return true;}
 function gainXP(n){
- if(P.lvl>=MAXL)return;P.xp+=n*D.xp*(clanBuff?1.1:1);let up=false;
+ if(P.lvl>=MAXL)return;P.xp+=n*D.xp*(clanBuff?1.1:1)*(evActive('doublexp')?2:1);let up=false;
  while(P.lvl<MAXL&&P.xp>=xpNeed(P.lvl)){P.xp-=xpNeed(P.lvl);P.lvl++;P.pts+=3;up=true;}
  if(up){recalc();P.hp=D.maxhp;SFX.lvl();ring(player.pos,4,'#7b5cff',.8);burst(player.pos.clone().setY(1),'#f5c542',24,7,.18);toast(`Level ${P.lvl}! +3 stat points (press C)`,'big');for(const k of Object.keys(labelCache))labelCache.delete(k);checkQuest();save();}
 }
@@ -93,6 +97,8 @@ function useItem(i){
  const it=P.bag[i];if(!it)return;const d=ITEMS[it.key];
  if(d.kind==='potion'){if(P.hp>=D.maxhp){toast('Already at full health');return;}if(hexed()){toast(`Healing is hexed for ${Math.ceil(ST.hex.t)}s!`,'bad');SFX.err();return;}if(potCd>0){toast(`Potion ready in ${Math.ceil(potCd)}s`,'bad');SFX.err();return;}heal(d.heal);potCd=POT_CD;takeOne(i);bark('potion',VL.hero_potion,8,.5);}
  else if(d.kind==='tonic'){P.pts++;takeOne(i);toast('+1 stat point','good');SFX.lvl();}
+ else if(d.kind==='brew'){useBrew(d);takeOne(i);}
+ else if(d.kind==='treat'){if(!P.pet){toast('Summon a pet first (P)','bad');return;}petGainXP(250);takeOne(i);toast(`${PETS[P.pet].n} loved the treat! (+250 pet XP)`,'good');}
  else if(d.kind==='egg'){takeOne(i);hatchEgg();}
  hbDirty=true;
 }
@@ -157,12 +163,12 @@ function petFollow(o,pos,yaw,dt,moving){
 function petAbility(dt){
  if(!myPet||!started||dead)return;const d=PETS[P.pet];if(!d.ab)return;
  const pp=myPet.g.position.clone().setY(myPet.g.position.y+.3);petS.t-=dt;
- if(d.ab==='heal'&&petS.t<=0&&lastHurt<6&&P.hp<D.maxhp*.95){petS.t=12;heal(Math.round(D.maxhp*.08));goalEvent('pet',null,3);burst(pp,'#f7a6b8',8,3,.12);bark('pet',VL.hero_pet,40,.3);}
- if(d.ab==='laser'&&petS.t<=0){const e=nearestEnemy(player.pos,22);petS.t=e?1.2:.3;if(e){tracer(pp,enemyCenter(e),'#94d82d',1.8);hitEnemy(e,Math.round((6+P.lvl*2.4)*D.dmg),PE,false);goalEvent('pet');}}
+ if(d.ab==='heal'&&petS.t<=0&&lastHurt<6&&P.hp<D.maxhp*.95){petS.t=12*petCdMul();heal(Math.round(D.maxhp*.08));goalEvent('pet',null,3);burst(pp,'#f7a6b8',8,3,.12);bark('pet',VL.hero_pet,40,.3);}
+ if(d.ab==='laser'&&petS.t<=0){const e=nearestEnemy(player.pos,22);petS.t=e?1.2*petCdMul():.3;if(e){tracer(pp,enemyCenter(e),'#94d82d',1.8);hitEnemy(e,Math.round((6+P.lvl*2.4)*D.dmg),PE,false);goalEvent('pet');}}
  if(d.ab==='mark'){petS.mt-=dt;if(petS.mt<=0){petS.mt=.25;camera.updateMatrixWorld();const f=new V3();camera.getWorldDirection(f);const h=castShot(camera.position,f,60);if(h.e)petS.mark=h.e;}
   if(petS.mark&&!petS.mark.alive)petS.mark=null;markRing.visible=!!petS.mark;if(petS.mark){const e=petS.mark;markRing.position.set(e.g.position.x,.1,e.g.position.z);markRing.scale.setScalar(e.t.s*.9+.4);}}
  if(d.ab==='breath'&&petS.t<=0){let any=false;for(const e of enemies)if(e.alive&&distToPlayer(e.g.position)<9){any=true;break;}
-  if(any){petS.t=6;ring(player.pos,9,'#9775fa',.5);burst(pp,'#9775fa',22,9,.22);SFX.boom(.2);for(const e of enemies)if(e.alive&&distToPlayer(e.g.position)<9){hitEnemy(e,Math.round((18+P.lvl*6)*D.dmg),PE,false,enemyCenter(e),e.g.position.clone().sub(player.pos).setY(0).normalize(),8);goalEvent('pet');}bark('pet',VL.hero_pet,40,.3);}else petS.t=.3;}
+  if(any){petS.t=6*petCdMul();ring(player.pos,9,'#9775fa',.5);burst(pp,'#9775fa',22,9,.22);SFX.boom(.2);for(const e of enemies)if(e.alive&&distToPlayer(e.g.position)<9){hitEnemy(e,Math.round((18+P.lvl*6)*D.dmg),PE,false,enemyCenter(e),e.g.position.clone().sub(player.pos).setY(0).normalize(),8);goalEvent('pet');}bark('pet',VL.hero_pet,40,.3);}else petS.t=.3;}
 }
 
 
