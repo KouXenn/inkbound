@@ -43,10 +43,13 @@ function depthOk(v, d = 0) {
   return true;
 }
 
+const api = require('./api');
 const server = http.createServer((req, res) => {
+  if (req.url.startsWith('/api/')) { api.handle(req, res, clientIp(req), ALLOWED); return; }
   if (req.url === '/health') {
-    res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
-    res.end(JSON.stringify({ ok: true, worlds: worlds.map(w => w.players.size) }));
+    const o = String(req.headers.origin || '');
+    res.writeHead(200, Object.assign({ 'content-type': 'application/json', 'cache-control': 'no-store' }, ALLOWED.includes(o) ? { 'Access-Control-Allow-Origin': o, 'Vary': 'Origin' } : {}));
+    res.end(JSON.stringify({ ok: true, cloud: api.ENABLED, worlds: worlds.map(w => w.players.size) }));
     return;
   }
   res.writeHead(404, { 'content-type': 'text/plain' }); res.end('Inkbound game server');
