@@ -21,6 +21,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#cfe6f7;font:15px/1.4 
 .hud{position:fixed;pointer-events:none;z-index:5}
 .note{background:var(--paper);border:2.5px solid var(--ink);border-radius:10px;box-shadow:4px 4px 0 rgba(22,22,29,.85)}
 #pframe{top:12px;left:12px;padding:9px 12px;width:min(290px,58vw)}
+#stat{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}#stat:empty{display:none}#stat span{color:#fff;font-size:11px;padding:1px 7px;border-radius:9px;font-weight:800;border:1.5px solid #16161d}
+#lockhint{left:50%;top:60%;transform:translateX(-50%);padding:6px 14px;font-weight:800;pointer-events:none;z-index:6}
 #pframe .nm{font-family:'Permanent Marker',cursive;font-size:18px;display:flex;justify-content:space-between;gap:8px;line-height:1.1}
 #pframe .nm span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bar{height:15px;border:2px solid var(--ink);border-radius:8px;background:#e4ded0;overflow:hidden;position:relative;margin-top:6px}
@@ -146,10 +148,12 @@ body{overscroll-behavior:none}canvas#c{touch-action:none}
   <div class="bar" id="hpb"><i></i><b></b></div>
   <div class="bar" id="xpb"><i></i><b></b></div>
   <div class="meta"><span><svg width="15" height="15" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="#f5c542" stroke="#16161d" stroke-width="1.8"/><path d="M8 4.5v7" stroke="#16161d" stroke-width="1.6"/></svg> <span id="coins">0</span> Ink Coins</span><span id="pts"></span><span id="petn"></span></div>
+  <div id="stat"></div>
 </div>
 <div id="mm" class="hud note"><canvas id="mmc" width="340" height="340"></canvas><div id="zone">Margin Camp</div><div id="srv">Solo</div></div>
 <div id="quest" class="hud note"></div>
 <div id="boss" class="hud note"><div>The Monolith</div><div class="bar"><i></i><b></b></div></div>
+<div id="lockhint" class="hud note" style="display:none">Click or press any key to aim</div>
 <div id="pvpb"></div><div id="chat" class="hud"></div>
 <div id="toasts" class="hud"></div>
 <div id="sub" class="hud note"></div>
@@ -198,6 +202,7 @@ body{overscroll-behavior:none}canvas#c{touch-action:none}
 <script src="js/fx.js"></script>
 <script src="js/enemies.js"></script>
 <script src="js/combat.js"></script>
+<script src="js/arcane.js"></script>
 <script src="js/ground.js"></script>
 <script src="js/rides.js"></script>
 <script src="js/online.js"></script>
