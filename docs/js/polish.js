@@ -47,22 +47,25 @@ addEventListener('gamepadconnected',()=>{if(lockSupported)wantLock=false;});
 
 /* ---------- tutorial for brand-new heroes ---------- */
 const TUT=[
+ {t:()=>'Welcome to the Notebook, recruit! The Cubes have invaded and we need every stickman. Let’s learn the basics.',done:s=>s.age>6},
  {t:()=>isTouch?'Move with the stick on the left.':'Move with W A S D.',done:s=>s.moved>6},
  {t:()=>isTouch?'Drag on the right side of the screen to look around.':padOn?'Aim with the right stick.':'Move the mouse to look around.',done:s=>s.turned>1.2},
  {t:()=>isTouch?'Tap FIRE to shoot.':padOn?'Pull RT to shoot.':'Click to shoot.',done:s=>myShot-s.shot0>=3},
+ {t:()=>'Head out of camp into Doodle Meadows and defeat a cube.',done:s=>P.kills>s.k0},
  {t:()=>isTouch?'Tap DODGE to roll out of danger.':padOn?'Press B to dodge-roll.':'Tap Shift to dodge-roll out of danger.',done:s=>P.st.dodges>s.dodge0},
  {t:()=>isTouch?'Tap SPECIAL for your weapon’s special move.':padOn?'Pull LT for your weapon special.':'Press F for your weapon’s special move.',done:s=>P.st.specials>s.spec0},
  {t:()=>`When you’re hurt, drink a potion (${isTouch?'POTION button':padOn?'Y':'Q'}). Potions share a 12-second cooldown.`,done:s=>s.age>7},
+ {t:()=>`Pick a class: open the menu (${isTouch?'BAG button':'Tab'}), go to Class and choose Vanguard, Medic, Marksman or Brawler.`,done:s=>!!P.cls||s.age>30},
  {t:()=>`Talk to Captain Ink (${isTouch?'USE':padOn?'D-pad up':'E'}) for your first quest. Good luck, recruit!`,done:s=>s.age>8||(panelOpen&&curTab==='quests')}
 ];
 let tutS=null;
 function tutTick(dt){
  const box=$('#tut');if(!box)return;
  if(!started||dead||P.tut>=TUT.length){box.style.display='none';if(started&&P.tut<99&&P.tut>=TUT.length){P.tut=99;save();}return;}
- if(!tutS||tutS.i!==P.tut)tutS={i:P.tut,age:0,moved:0,turned:0,shot0:myShot,dodge0:P.st.dodges,spec0:P.st.specials,lp:player.pos.clone(),ly:player.yaw};
+ if(!tutS||tutS.i!==P.tut)tutS={i:P.tut,age:0,k0:P.kills,moved:0,turned:0,shot0:myShot,dodge0:P.st.dodges,spec0:P.st.specials,lp:player.pos.clone(),ly:player.yaw};
  tutS.age+=dt;tutS.moved+=Math.hypot(player.pos.x-tutS.lp.x,player.pos.z-tutS.lp.z);tutS.lp.copy(player.pos);tutS.turned+=Math.abs(player.yaw-tutS.ly);tutS.ly=player.yaw;
  const step=TUT[P.tut],txt=`<b>Tutorial ${P.tut+1}/${TUT.length}</b> ${esc(step.t())} <button class="btn sm alt" id="tutskip">Skip</button>`;
- if(box.dataset.t!==txt){box.dataset.t=txt;box.innerHTML=txt;}box.style.display=panelOpen?'none':'block';
+ if(box.dataset.t!==txt){box.dataset.t=txt;box.innerHTML=txt;}box.style.display=panelOpen&&!(P.tut===8&&curTab==='cls')?'none':'block';
  if(step.done(tutS)){P.tut++;SFX.chime();}
 }
 document.addEventListener('click',e=>{if(e.target&&e.target.id==='tutskip'){P.tut=99;save();$('#tut').style.display='none';}});
