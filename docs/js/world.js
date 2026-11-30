@@ -46,7 +46,7 @@ function paperTex(){const c=document.createElement('canvas');c.width=c.height=51
 {
  const SZ=2*(WR+90),SEG=IS_TOUCH?250:320,geo=new THREE.PlaneGeometry(SZ,SZ,SEG,SEG);geo.rotateX(-Math.PI/2);
  const pos=geo.attributes.position,cols=new Float32Array(pos.count*3),c=new THREE.Color(),tint=new THREE.Color();
- const ZC=['#fff6d6','#f6f3ea','#fbe3e8','#e4dcf2','#e2eefb','#d5e6cf','#efe0c4'];
+ const ZC=['#fff6d6','#f6f3ea','#fbe3e8','#e4dcf2','#e2eefb','#b5d6a7','#e8cf98'];
  for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getZ(i);pos.setY(i,terrainH(x,z));
   const r=Math.hypot(x,z);c.set(ZC[zoneAt(x,z)]);
   if(r<200&&r>140)c.lerp(tint.set(ZC[3]),0);
@@ -98,7 +98,7 @@ const pillarG=new THREE.BoxGeometry(1.4,1,1.4),capG=new THREE.BoxGeometry(2,.5,2
 function pillar(x,z,s){const g=new THREE.Group(),h=srand()<.4?sr(1.5,3):sr(5,8);const p=inked(mesh(pillarG,mat('#d8c7a4'),g,0,h/2,0));p.scale.y=h;if(h>4)inked(mesh(capG,mat('#c9b48a'),g,0,h+.25,0));g.position.set(x,gy(x,z)-.2,z);g.scale.setScalar(s);g.rotation.set(sr(-.05,.05),sr(0,TAU),sr(-.05,.05));scene.add(g);OB.push({x,z,r:1*s});}
 function obelisk(x,z,s){const m=inked(mesh(obelG,mat('#a68a64',{emissive:'#1a1208'}),null,x,gy(x,z)+3*s,z));m.scale.set(s,6*s,s);m.rotation.y=Math.PI/4;scene.add(m);OB.push({x,z,r:.9*s});}
 function rubble(x,z,s){const m=inked(mesh(G.cube,mat('#c9b48a'),null,x,gy(x,z)+.4*s,z));m.scale.set(1.6*s,.8*s,1.1*s);m.rotation.set(sr(-.3,.3),sr(0,3),sr(-.3,.3));scene.add(m);OB.push({x,z,r:.8*s});}
-scatter(90,262,320,hexTree,.9,1.6,.5);scatter(60,260,322,shroom,.8,2,.55);scatter(14,265,318,cauldronProp,.9,1.3,.9);
+scatter(150,262,320,hexTree,.9,1.6,.5);scatter(80,260,322,shroom,.8,2,.55);scatter(14,265,318,cauldronProp,.9,1.3,.9);
 scatter(70,332,388,pillar,.8,1.3,1);scatter(22,335,385,obelisk,.8,1.4,.9);scatter(70,330,390,rubble,.7,1.6,.8);
 // Elder Wizard's rune circle (opening faces the middle of the world)
 for(let i=0;i<24;i++){const a=i/24*TAU;const da=Math.abs(((a-Math.PI+Math.PI)%TAU+TAU)%TAU-Math.PI);if(da<.45)continue;const x=ARENA3.x+Math.cos(a)*25,z=ARENA3.z+Math.sin(a)*25,h=sr(6,9);const m=inked(mesh(G.cube,mat('#d8c7a4'),null,x,gy(x,z)+h/2,z));m.scale.set(2.2,h,2.2);m.rotation.y=-a;scene.add(m);OB.push({x,z,r:1.5});

@@ -9,6 +9,8 @@ const numv=(v,a=-600,b=600)=>Number.isFinite(+v)?clamp(+v,a,b):0;
 const safeCol=c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c)?c:'#adb5bd';
 const safeTxt=(t,n)=>typeof t==='string'?t.replace(/[\u0000-\u001f\u007f]/g,'').slice(0,n):'';
 const remoteEnts=()=>RE;
+const verCmp=(a,b)=>{const x=String(a).split('.').map(n=>+n||0),y=String(b).split('.').map(n=>+n||0);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0?1:-1;}return 0;};
+let newerTold=false;
 const _enc=typeof TextEncoder!=='undefined'?new TextEncoder():null;const presBytes=o=>{const t=JSON.stringify(o);return _enc?_enc.encode(t).length:unescape(encodeURIComponent(t)).length;};
 const netActive=()=>!!room&&isHost&&others.size>0;
 /* host -> clients events */
@@ -35,7 +37,8 @@ function upPeer(p){
  const pk=PETS[s.pet]?s.pet:'';if(o.petKey!==pk){o.petKey=pk;disposePet(o.pet);o.pet=pk?makePet(pk):null;if(o.pet)o.pet.g.position.copy(o.tp);}
  const sh=numv(s.sh,0,1e9);if(sh>o.shot){o.fire=Math.min(3,sh-o.shot);o.shot=sh;}
  if(s.ci!==o.ci){o.ci=s.ci;const t=safeTxt(s.ct,120);const now=performance.now();if(t&&started&&!(o.lastChatAt&&now-o.lastChatAt<800)){o.lastChatAt=now;chat(name,t,'pl');}}
- o.rawPres=s;const rd=RIDES[s.rd]?s.rd:'';if(rd!==(o.rd||'')){o.rd=rd;setRideVisual(o.st,rd);}
+ o.rawPres=s;o.ver=typeof s.v==='string'&&/^[0-9.]{1,8}$/.test(s.v)?s.v:'0';
+ if(!newerTold&&verCmp(o.ver,GAME_VER)>0){newerTold=true;toast('A newer version of Inkbound is out! Refresh the page to update.','legendary');chat('','A newer version of Inkbound is out. Refresh the page (your hero is saved) to get it.','sys');}const rd=RIDES[s.rd]?s.rd:'';if(rd!==(o.rd||'')){o.rd=rd;setRideVisual(o.st,rd);}
  socialPeer(o,s,p.peer);
  // host: apply this player's hits to my cubes
  if(isHost&&Array.isArray(s.hq)){for(const h of s.hq.slice(0,64)){if(!Array.isArray(h))continue;const seq=numv(h[0],0,1e12);if(seq<=o.lastHq)continue;o.lastHq=Math.max(o.lastHq,seq);
@@ -120,8 +123,9 @@ function updMirror(e,dt){
 /* ---------- roles ---------- */
 function decideRole(){
  if(!room||!myPeer){if(!isHost)setHost(true,null);return;}
- const cands=[];if(started)cands.push(myPeer);for(const [peer,o] of others)if(o.inGame)cands.push(peer);
- cands.sort();setHost((cands[0]||myPeer)===myPeer,cands[0]||myPeer);
+ // the newest game version runs the world (so new monsters appear for everyone); ties go to the lowest id
+ const cands=[];if(started)cands.push([myPeer,GAME_VER]);for(const [peer,o] of others)if(o.inGame)cands.push([peer,o.ver||'0']);
+ cands.sort((a,b)=>verCmp(b[1],a[1])||(a[0]<b[0]?-1:a[0]>b[0]?1:0));for(let i=0;i<cands.length;i++)cands[i]=cands[i][0];setHost((cands[0]||myPeer)===myPeer,cands[0]||myPeer);
 }
 function setHost(v,h){
  if(h!==hostPeer){hostPeer=h;lastEv=-1;}
@@ -133,7 +137,7 @@ function setHost(v,h){
 function sendPresence(dt){
  roomSync(dt);if(!room||!started)return;presT-=dt;if(presT>0)return;presT=.1;const w=P.weapons[P.cur];
  for(const [id,p] of hitPend){hitSeq++;hitBuf.push([hitSeq,id,Math.round(p.d),Math.round(p.kx*10),Math.round(p.kz*10)]);}hitPend.clear();while(hitBuf.length>24)hitBuf.shift();
- const pres={n:P.name,l:P.lvl,c:P.cos.col,h:P.cos.hat,tr:P.cos.trail,x:+player.pos.x.toFixed(2),y:+player.pos.y.toFixed(2),z:+player.pos.z.toFixed(2),yaw:+player.yaw.toFixed(3),pi:+player.pitch.toFixed(3),w:w?w.key:'pencil',pet:P.pet||'',sh:myShot,ci:myChatId,ct:myChatText,d:dead?1:0,g:1,hq:isHost?[]:hitBuf.slice(),wd:null,rd:riding?(rideKey()||''):''};Object.assign(pres,socialPres());
+ const pres={n:P.name,l:P.lvl,c:P.cos.col,h:P.cos.hat,tr:P.cos.trail,x:+player.pos.x.toFixed(2),y:+player.pos.y.toFixed(2),z:+player.pos.z.toFixed(2),yaw:+player.yaw.toFixed(3),pi:+player.pitch.toFixed(3),w:w?w.key:'pencil',pet:P.pet||'',sh:myShot,ci:myChatId,ct:myChatText,d:dead?1:0,g:1,hq:isHost?[]:hitBuf.slice(),wd:null,rd:riding?(rideKey()||''):'',v:GAME_VER};Object.assign(pres,socialPres());
  if(isHost&&others.size){let ws=worldState();pres.wd=ws;
   // Stay under the 4 KB presence limit (measured in bytes). If it's tight, drop the least
   // important things first: cosmetic bolts and potion arcs, then the cubes farthest from
